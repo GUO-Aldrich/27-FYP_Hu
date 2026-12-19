@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">健康监测</string>
+    <string name="app_subtitle">STM32 · ESP8266 实时数据</string>
+    <string name="connection_settings">设备连接</string>
+    <string name="host_label">ESP8266 IP 地址</string>
+    <string name="host_hint">例如 192.168.43.125</string>
+    <string name="port_label">端口</string>
+    <string name="port_hint">8080</string>
+    <string name="connect_device">连接设备</string>
+    <string name="disconnect_device">断开连接</string>
+    <string name="cancel_connection">取消连接</string>
+    <string name="reconnect_device">重新连接</string>
+    <string name="status_disconnected">● 未连接</string>
+    <string name="status_connecting">● 连接中</string>
+    <string name="status_connected">● 已连接</string>
+    <string name="status_error">● 连接失败</string>
+    <string name="host_required">请输入 ESP8266 的 IP 地址</string>
+    <string name="port_invalid">端口号范围为 1～65535</string>
+    <string name="heart_rate">心率</string>
+    <string name="blood_oxygen">血氧饱和度</string>
+    <string name="environment_temperature">环境温度</string>
+    <string name="environment_humidity">环境湿度</string>
+    <string name="unit_bpm">BPM</string>
+    <string name="unit_percent">%</string>
+    <string name="unit_celsius">℃</string>
+    <string name="no_value">--</string>
+    <string name="waiting_data">等待设备发送数据…</string>
+    <string name="measurement_valid">数据有效，正在持续接收</string>
+    <string name="measurement_invalid">当前无有效心率 / 血氧测量值</string>
+    <string name="invalid_data">收到无法解析的数据，请检查 JSON 格式</string>
+    <string name="last_update_none">最后更新：--</string>
+    <string name="last_update_format">最后更新：%1$s</string>
+    <string name="protocol_hint">数据协议：每行一条 JSON，支持 hr、spo2、env_temp、humidity、valid 字段。</string>
+
+    <string name="debug_open">调试界面</string>
+    <string name="debug_title">网络调试</string>
+    <string name="debug_subtitle">通过同一个 TCP 连接查看原始收发数据</string>
+    <string name="debug_back">返回</string>
+    <string name="debug_clear">清空记录</string>
+    <string name="debug_log_label">收发记录（按行显示）</string>
+    <string name="debug_send">发送</string>
+    <string name="debug_send_hint">输入文本或 JSON，例如：{\"cmd\":\"status\"}</string>
+    <string name="debug_append_lf">追加 LF 换行</string>
+    <string name="debug_quick_ping">发送测试 ping</string>
+    <string name="debug_hint">设备收到一行数据后，会在串口打印并立即回一帧完整健康 JSON。这里显示的是 TCP 应用数据，不是 STM32 Shell/AT 指令。</string>
+    <string name="debug_not_connected">请先连接 ESP8266</string>
+    <string name="debug_send_failed">发送失败，请确认连接仍然有效</string>
+    <string name="debug_log_empty">暂无收发记录。连接设备后，这里会显示连接状态、下发内容和设备上报的 JSON。</string>
+</resources>

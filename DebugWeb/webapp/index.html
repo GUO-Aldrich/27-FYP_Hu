@@ -1,0 +1,1342 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <title>STM32 健康监测 · 网页调试台</title>
+  <style>
+    :root {
+      --bg: #eef4f7;
+      --card: #ffffff;
+      --text: #172b33;
+      --muted: #667b84;
+      --line: #dce8ec;
+      --primary: #0e7490;
+      --primary-dark: #0b586d;
+      --primary-soft: #e3f4f7;
+      --green: #15803d;
+      --green-soft: #e8f6ec;
+      --amber: #b45309;
+      --amber-soft: #fff4df;
+      --red: #b91c1c;
+      --red-soft: #fdeaea;
+      --gray-soft: #f1f5f7;
+      --shadow: 0 10px 30px rgba(20, 55, 66, .08);
+      --radius: 18px;
+      --mono: ui-monospace, SFMono-Regular, Consolas, "Cascadia Mono", "Microsoft YaHei Mono", monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body { margin: 0; min-height: 100%; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+        "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 10% 0%, rgba(14, 116, 144, .13), transparent 34rem),
+        var(--bg);
+      line-height: 1.5;
+    }
+
+    button, input, textarea, select { font: inherit; }
+
+    .topbar {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 28px 22px 10px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .eyebrow {
+      margin: 0 0 4px;
+      color: var(--primary);
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+
+    h1 { margin: 0; font-size: clamp(25px, 3vw, 34px); letter-spacing: -.03em; }
+
+    .subtitle { margin: 7px 0 0; color: var(--muted); font-size: 14px; }
+
+    .bridge {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 10px 14px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(255,255,255,.8);
+      box-shadow: 0 4px 16px rgba(20, 55, 66, .05);
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #94a3b8;
+      box-shadow: 0 0 0 4px rgba(148, 163, 184, .16);
+    }
+
+    .dot.online { background: #22c55e; box-shadow: 0 0 0 4px rgba(34, 197, 94, .15); }
+    .dot.connecting { background: #f59e0b; box-shadow: 0 0 0 4px rgba(245, 158, 11, .16); }
+    .dot.error { background: #ef4444; box-shadow: 0 0 0 4px rgba(239, 68, 68, .15); }
+
+    .banner {
+      max-width: 1320px;
+      margin: 12px auto 0;
+      padding: 13px 18px;
+      border: 1px solid #f3c5c5;
+      border-radius: 14px;
+      color: var(--red);
+      background: var(--red-soft);
+      font-size: 14px;
+    }
+
+    .banner[hidden] { display: none; }
+
+    .layout {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 18px 22px 34px;
+      display: grid;
+      grid-template-columns: minmax(330px, 410px) minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .column { display: grid; gap: 18px; min-width: 0; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid rgba(220, 232, 236, .9);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px;
+      min-width: 0;
+    }
+
+    .card h2 {
+      margin: 0;
+      font-size: 18px;
+      letter-spacing: -.01em;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .card .hint { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
+
+    .status-line {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin-top: 14px;
+      padding: 11px 13px;
+      border-radius: 12px;
+      background: var(--gray-soft);
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .status-line .detail {
+      margin-top: 3px;
+      font-weight: 500;
+      color: var(--muted);
+      word-break: break-all;
+    }
+
+    .status-wrap { flex: 1; min-width: 0; }
+
+    .field-grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 11px;
+      margin-top: 16px;
+    }
+
+    label.field { display: grid; gap: 6px; color: var(--muted); font-size: 13px; font-weight: 700; }
+
+    input[type="text"], input[type="password"], input[type="number"], textarea, select {
+      width: 100%;
+      border: 1px solid var(--line);
+      background: #fbfdfe;
+      color: var(--text);
+      border-radius: 12px;
+      padding: 11px 12px;
+      outline: none;
+      transition: border-color .15s, box-shadow .15s, background .15s;
+    }
+
+    textarea { resize: vertical; min-height: 74px; font-family: var(--mono); font-size: 13px; }
+
+    input:focus, textarea:focus, select:focus {
+      border-color: rgba(14,116,144,.55);
+      box-shadow: 0 0 0 4px rgba(14,116,144,.11);
+      background: #fff;
+    }
+
+    .button-row { display: flex; gap: 10px; margin-top: 13px; }
+
+    button {
+      border: 0;
+      border-radius: 12px;
+      padding: 11px 15px;
+      cursor: pointer;
+      font-weight: 800;
+      transition: transform .08s, filter .15s, background .15s;
+    }
+
+    button:active { transform: translateY(1px); }
+
+    .primary { flex: 1; background: var(--primary); color: #fff; min-height: 44px; }
+    .primary:hover { background: var(--primary-dark); }
+
+    .secondary {
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+      border: 1px solid #c9e8ed;
+    }
+    .secondary:hover { background: #d5eef2; }
+
+    .ghost {
+      background: #f3f7f9;
+      color: var(--text);
+      border: 1px solid var(--line);
+      padding: 8px 11px;
+      font-size: 12px;
+      min-height: 34px;
+    }
+    .ghost:hover { background: #e9f1f4; }
+
+    button:disabled { opacity: .55; cursor: not-allowed; }
+
+    .mini-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .metric {
+      border-radius: 16px;
+      padding: 16px;
+      border: 1px solid var(--line);
+      background: #fbfdfe;
+      min-height: 132px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .metric.highlight {
+      background: linear-gradient(145deg, #e8f7f9, #f8fcfd);
+      border-color: #c7e8ed;
+    }
+
+    .metric .name { color: var(--muted); font-size: 13px; font-weight: 800; }
+
+    .metric .value {
+      margin-top: 10px;
+      font-size: clamp(28px, 3vw, 36px);
+      font-weight: 900;
+      letter-spacing: -.04em;
+      line-height: 1.05;
+      font-variant-numeric: tabular-nums;
+      word-break: break-all;
+    }
+
+    .metric .unit { margin-top: 5px; color: var(--muted); font-size: 12px; }
+
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      align-items: center;
+      margin-top: 15px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 800;
+      background: var(--gray-soft);
+      color: var(--muted);
+    }
+
+    .pill.ok { background: var(--green-soft); color: var(--green); }
+    .pill.bad { background: var(--red-soft); color: var(--red); }
+    .pill.wait { background: var(--amber-soft); color: var(--amber); }
+
+    .latest-json {
+      margin: 14px 0 0;
+      padding: 13px;
+      background: #0f252d;
+      color: #c9f3f7;
+      border-radius: 14px;
+      overflow: auto;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.6;
+      max-height: 190px;
+      white-space: pre;
+    }
+
+    .console-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .toolbar { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+
+    .toolbar label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--muted);
+      font-size: 12px;
+      user-select: none;
+    }
+
+    .log-box {
+      margin-top: 14px;
+      height: clamp(260px, 36vh, 430px);
+      overflow-y: auto;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #081a20;
+      padding: 12px;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.65;
+      scroll-behavior: smooth;
+    }
+
+    .log-line {
+      display: grid;
+      grid-template-columns: 64px 42px 1fr;
+      gap: 9px;
+      padding: 2px 0;
+      color: #d7e8ec;
+      border-bottom: 1px solid rgba(255,255,255,.035);
+    }
+
+    .log-time { color: #6f929b; user-select: none; }
+    .log-tag { font-weight: 900; user-select: none; }
+    .log-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+    .log-line.rx .log-tag { color: #5eead4; }
+    .log-line.tx .log-tag { color: #93c5fd; }
+    .log-line.sys .log-tag { color: #fcd34d; }
+    .log-line.err .log-tag, .log-line.err .log-text { color: #fca5a5; }
+    .log-line.mock .log-tag { color: #d8b4fe; }
+
+    .send-area { margin-top: 13px; display: grid; gap: 10px; }
+
+    .send-controls {
+      display: grid;
+      grid-template-columns: 150px 1fr auto;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .note {
+      margin-top: 12px;
+      padding: 12px 13px;
+      border-radius: 13px;
+      background: #f6fafc;
+      border: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 12.5px;
+    }
+
+    .note strong { color: var(--text); }
+
+    .steps { margin: 14px 0 0; padding: 0; list-style: none; counter-reset: step; display: grid; gap: 10px; }
+
+    .steps li {
+      counter-increment: step;
+      position: relative;
+      padding: 11px 12px 11px 43px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: #fbfdfe;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .steps li::before {
+      content: counter(step);
+      position: absolute;
+      left: 12px;
+      top: 11px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+      font-size: 12px;
+      font-weight: 900;
+    }
+
+    .cmd {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 8px;
+      padding: 9px 10px 9px 12px;
+      border-radius: 11px;
+      background: #0f252d;
+      color: #d8f8fb;
+      font-family: var(--mono);
+      font-size: 12px;
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+
+    .cmd button {
+      flex: 0 0 auto;
+      background: rgba(255,255,255,.1);
+      color: #fff;
+      padding: 5px 9px;
+      min-height: 28px;
+      font-size: 11px;
+    }
+
+    .generator {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+      margin-top: 13px;
+    }
+
+    .apk-box {
+      margin-top: 14px;
+      padding: 15px;
+      border-radius: 15px;
+      background: linear-gradient(145deg, #eaf7f3, #f8fcfb);
+      border: 1px solid #cde8df;
+    }
+
+    .apk-box .apk-title { font-weight: 900; color: #14532d; }
+    .apk-meta { color: #42655a; font-size: 12.5px; margin: 5px 0 12px; }
+
+    .apk-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 42px;
+      padding: 10px 16px;
+      border-radius: 12px;
+      background: #15803d;
+      color: #fff;
+      text-decoration: none;
+      font-weight: 900;
+      font-size: 14px;
+    }
+
+    .apk-link:hover { background: #166534; }
+    .apk-link.disabled { background: #94a3b8; pointer-events: none; }
+
+    .url-list { margin: 13px 0 0; display: grid; gap: 8px; color: var(--muted); font-size: 12.5px; }
+    .url-list code { color: var(--primary-dark); font-family: var(--mono); user-select: all; }
+
+    body.app-mode .topbar { padding-top: 50px; }
+    body.app-mode .browser-only { display: none !important; }
+
+    .footnote {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 0 22px 28px;
+      color: #7b8d94;
+      font-size: 12px;
+    }
+
+    @media (max-width: 980px) {
+      .layout { grid-template-columns: 1fr; }
+      .topbar { padding-top: 20px; flex-direction: column; }
+      .bridge { align-self: flex-start; }
+    }
+
+    @media (max-width: 560px) {
+      .layout, .topbar { padding-left: 13px; padding-right: 13px; }
+      .layout { padding-top: 13px; }
+      .card { padding: 16px; border-radius: 16px; }
+      .field-grid, .generator, .send-controls { grid-template-columns: 1fr; }
+      .mini-grid { grid-template-columns: 1fr 1fr; gap: 9px; }
+      .metric { padding: 13px; min-height: 116px; }
+      .metric .value { font-size: 27px; }
+      .log-line { grid-template-columns: 54px 36px 1fr; gap: 6px; font-size: 11px; }
+      .button-row { flex-direction: column; }
+      .button-row button { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <p class="eyebrow">STM32 + ESP8266 + Android</p>
+      <h1>健康监测网页调试台</h1>
+      <p class="subtitle">实时查看换行分隔 JSON、原始数据、连接状态，并提供 APK 下载。</p>
+    </div>
+    <div class="bridge">
+      <span id="bridgeDot" class="dot connecting"></span>
+      <span id="bridgeText">调试服务连接中…</span>
+    </div>
+  </header>
+
+  <div id="fileBanner" class="banner" hidden>
+    当前页面是直接双击 HTML 打开的（file://），无法连接本机转发服务。请运行
+    <code>python server.py</code> 后，用浏览器打开控制台显示的
+    <code>http://localhost:8000/</code>。
+  </div>
+
+  <main class="layout">
+    <section class="column">
+      <article class="card">
+        <h2>ESP8266 连接</h2>
+        <p id="connectionHint" class="hint">由电脑上的 Python 服务转发 TCP，网页本身不能直接打开原始 Socket。</p>
+
+        <div class="status-line">
+          <span id="espDot" class="dot"></span>
+          <div class="status-wrap">
+            <div id="espStatusText">未连接</div>
+            <div id="espDetail" class="detail">填写 ESP8266 的 IP 和 TCP Server 端口。</div>
+          </div>
+        </div>
+
+        <div class="field-grid">
+          <label class="field">
+            ESP8266 IP
+            <input id="hostInput" type="text" inputmode="decimal" placeholder="例如 192.168.43.123" autocomplete="off">
+          </label>
+          <label class="field">
+            端口
+            <input id="portInput" type="number" min="1" max="65535" value="8080">
+          </label>
+        </div>
+
+        <div class="button-row">
+          <button id="connectBtn" class="primary" type="button">连接 ESP8266</button>
+          <button id="mockBtn" class="secondary" type="button">模拟数据</button>
+        </div>
+
+        <div id="networkNote" class="note browser-only">
+          <strong>网络拓扑：</strong>电脑和 ESP8266 都连接手机开启的 2.4GHz 热点。
+          若用手机打开本网页，则手机浏览器 → 电脑调试服务 → ESP8266。
+        </div>
+        <div id="appNetworkNote" class="note" hidden>
+          <strong>App 模式：</strong>健康数据 TCP 地址填 <code>ESP8266_IP:8080</code>，由 Android 原生层直连模块；
+          右上角齿轮里的“界面/APK 更新服务器”填运行 Python 调试服务的电脑地址（默认端口 8000），两个地址不要混淆。
+        </div>
+      </article>
+
+      <article class="card">
+        <h2>热点连接与自动 TCP Server</h2>
+        <p class="hint">下面的热点命令在 STM32 串口 Shell 中执行，不是通过网页底部的 TCP 发送框发送。</p>
+
+        <div class="generator">
+          <label class="field">
+            热点名称
+            <input id="ssidInput" type="text" placeholder="AndroidAP" autocomplete="off">
+          </label>
+          <label class="field">
+            热点密码
+            <input id="pwdInput" type="text" placeholder="至少 8 位" autocomplete="off">
+          </label>
+        </div>
+
+        <div class="cmd">
+          <span id="connectCmd">esp8266 connect "&lt;热点名&gt;" "&lt;密码&gt;"</span>
+          <button class="copy-btn" type="button" data-target="connectCmd">复制</button>
+        </div>
+        <div class="cmd">
+          <span>esp8266 getip</span>
+          <button class="copy-btn" type="button" data-text="esp8266 getip">复制</button>
+        </div>
+
+        <p class="hint">以下两条仅用于诊断或手动重建 Server；当前固件联网后通常会自动执行，无需每次手动发送。</p>
+        <div class="cmd">
+          <span>esp8266 send AT+CIPMUX=1</span>
+          <button class="copy-btn" type="button" data-text="esp8266 send AT+CIPMUX=1">复制</button>
+        </div>
+        <div class="cmd">
+          <span>esp8266 send AT+CIPSERVER=1,8080</span>
+          <button class="copy-btn" type="button" data-text="esp8266 send AT+CIPSERVER=1,8080">复制</button>
+        </div>
+
+        <ol class="steps">
+          <li>ESP8266 只支持 2.4GHz 热点。首次使用时执行一次 <code>esp8266 connect "热点名" "密码"</code>，AT 固件会保存凭据；也可在 <code>esp8266.h</code> 写入 SSID/密码后重新烧录。</li>
+          <li>联网成功后串口会打印 IP，并出现 <code>TCP server listening on port 8080</code>；可用 <code>getip</code> 复查。IP 为 <code>0.0.0.0</code> 表示尚未联网。</li>
+          <li>App 或本网页的 TCP 目标填写 <strong>ESP8266 的 IP:8080</strong>。浏览器模式还需要电脑运行 Python 调试服务，并让电脑位于同一热点/局域网。</li>
+          <li>设备约每秒推送一行健康 JSON；在下方发送框追加 LF 或 CRLF 后发送，STM32 串口会显示 <code>[NET] RX #...</code>，并立即回一帧带 <code>rx_seq</code>、<code>rx_bytes</code> 的完整 JSON。</li>
+        </ol>
+      </article>
+
+      <article class="card">
+        <h2 id="apkCardTitle">手机 APK 下载</h2>
+        <p id="apkCardHint" class="hint browser-only">同一局域网内，用手机浏览器打开下面地址即可下载安装包。</p>
+        <div id="apkBox" class="apk-box">
+          <div id="apkTitle" class="apk-title">app-debug.apk</div>
+          <div id="apkMeta" class="apk-meta">正在读取 APK 信息…</div>
+          <a id="apkLink" class="apk-link disabled" href="/app-debug.apk">下载最新 APK</a>
+          <div id="apkUrlList" class="url-list browser-only">
+            <div>手机访问：<code id="phoneUrl">读取局域网地址中…</code></div>
+            <div>APK 直链：<code id="apkUrl">/app-debug.apk</code></div>
+          </div>
+        </div>
+        <div class="note">
+          安装时若系统提示“未知来源”，请允许浏览器安装应用。当前 debug 签名固定，新版本可覆盖安装；
+          但每次原生代码变动仍需重新安装 APK。
+        </div>
+      </article>
+    </section>
+
+    <section class="column">
+      <article class="card">
+        <h2>
+          健康数据
+          <span id="validBadge" class="pill">等待数据</span>
+        </h2>
+        <p class="hint">解析规则与 Android App 保持一致：一行一个 JSON，以换行符分隔。</p>
+
+        <div class="mini-grid">
+          <div class="metric highlight">
+            <span class="name">心率</span>
+            <div>
+              <div id="hrValue" class="value">--</div>
+              <div class="unit">bpm</div>
+            </div>
+          </div>
+          <div class="metric">
+            <span class="name">血氧</span>
+            <div>
+              <div id="spo2Value" class="value">--</div>
+              <div class="unit">%SpO₂</div>
+            </div>
+          </div>
+          <div class="metric">
+            <span class="name">环境温度（AHT20）</span>
+            <div>
+              <div id="tempValue" class="value">--</div>
+              <div class="unit">°C</div>
+            </div>
+          </div>
+          <div class="metric">
+            <span class="name">环境湿度</span>
+            <div>
+              <div id="humidityValue" class="value">--</div>
+              <div class="unit">%RH</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="meta-row">
+          <span>最近更新：<strong id="updatedAt">尚未收到</strong></span>
+          <span>完整报文：<strong id="packetCount">0</strong></span>
+          <span>解析失败：<strong id="errorCount">0</strong></span>
+          <span>缓存分片：<strong id="bufferCount">0</strong> 字符</span>
+        </div>
+
+        <pre id="latestJson" class="latest-json">等待 JSON 报文…
+
+示例：
+{"hr":75.2,"spo2":98.0,"env_temp":25.1,"humidity":48.2,"valid":1}</pre>
+      </article>
+
+      <article class="card">
+        <div class="console-head">
+          <h2>原始数据控制台</h2>
+          <div class="toolbar">
+            <label><input id="autoScroll" type="checkbox" checked> 自动滚动</label>
+            <button id="clearLog" class="ghost" type="button">清空</button>
+          </div>
+        </div>
+
+        <div id="logBox" class="log-box" aria-live="polite"></div>
+
+        <div class="send-area">
+          <textarea id="sendInput" placeholder="输入要通过当前 TCP 连接发给设备的文本，例如 {&quot;cmd&quot;:&quot;ping&quot;}"></textarea>
+          <div class="send-controls">
+            <select id="lineEnding" aria-label="行结束符">
+              <option value="lf">追加 LF (\n)</option>
+              <option value="crlf">追加 CRLF (\r\n)</option>
+              <option value="none">不追加换行</option>
+            </select>
+            <button id="sendBtn" class="primary" type="button">通过 TCP 发送</button>
+            <button id="fillTestBtn" class="ghost" type="button">填入测试 JSON</button>
+          </div>
+        </div>
+
+        <div class="note">
+          <strong>注意：</strong>这里发送的是 TCP 应用数据，不是 Shell/AT 指令。固件会把
+          <code>+IPD,&lt;id&gt;,&lt;len&gt;:</code> 后的数据取出并在串口显示为 <code>[NET] RX ...</code>，随后回复一帧 JSON。
+          请选择追加 LF 或 CRLF，便于设备按行处理。
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <p class="footnote">
+    浏览器调试时，网页地址（默认 <code>http://电脑IP:8000</code>）用于打开界面和 Python 转发服务；健康数据的 TCP 地址应填写 <code>ESP8266_IP:8080</code>。手机无法打开页面时，请检查 Windows 防火墙是否允许 Python 在“专用网络”中通信，并确认电脑拿到的是手机热点网段的 IP。
+  </p>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const $ = (id) => document.getElementById(id);
+      const STORAGE_PREFIX = 'stm32-health-debug:';
+
+      const state = {
+        ws: null,
+        native: typeof window.AndroidHealth !== 'undefined' && !!window.AndroidHealth,
+        bridgeOnline: false,
+        espState: 'disconnected',
+        rxBuffer: '',
+        packets: 0,
+        errors: 0,
+        mockTimer: null,
+        mockTick: 0,
+        logCount: 0
+      };
+
+      // ---------- 小工具 ----------
+
+      function storageGet(key, fallback) {
+        try {
+          const value = localStorage.getItem(STORAGE_PREFIX + key);
+          return value === null ? fallback : value;
+        } catch (_) {
+          return fallback;
+        }
+      }
+
+      function storageSet(key, value) {
+        try {
+          localStorage.setItem(STORAGE_PREFIX + key, value);
+        } catch (_) {}
+      }
+
+      function finiteNumber(value) {
+        if (typeof value === 'number' && Number.isFinite(value)) return value;
+        if (typeof value === 'string' && value.trim() !== '') {
+          const parsed = Number(value);
+          return Number.isFinite(parsed) ? parsed : null;
+        }
+        return null;
+      }
+
+      function formatNumber(value, digits = 1) {
+        if (value === null || value === undefined || !Number.isFinite(value)) return '--';
+        const rounded = Number(value).toFixed(digits);
+        return rounded.replace(/\.0$/, '');
+      }
+
+      function nowTime() {
+        return new Date().toLocaleTimeString('zh-CN', { hour12: false });
+      }
+
+      function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+      }
+
+      // ---------- 日志 ----------
+
+      function appendLog(kind, text, tagOverride) {
+        const box = $('logBox');
+        const shouldStick = $('autoScroll').checked &&
+          box.scrollHeight - box.scrollTop - box.clientHeight < 48;
+
+        const line = document.createElement('div');
+        line.className = `log-line ${kind}`;
+
+        const time = document.createElement('span');
+        time.className = 'log-time';
+        time.textContent = nowTime();
+
+        const tag = document.createElement('span');
+        tag.className = 'log-tag';
+        tag.textContent = tagOverride || {
+          rx: 'RX', tx: 'TX', sys: 'SYS', err: 'ERR', mock: 'MOCK'
+        }[kind] || 'LOG';
+
+        const body = document.createElement('span');
+        body.className = 'log-text';
+        body.textContent = text;
+
+        line.append(time, tag, body);
+        box.appendChild(line);
+
+        state.logCount += 1;
+        while (box.childElementCount > 400) {
+          box.removeChild(box.firstElementChild);
+        }
+
+        if (shouldStick) box.scrollTop = box.scrollHeight;
+      }
+
+      $('clearLog').addEventListener('click', () => {
+        $('logBox').replaceChildren();
+        state.logCount = 0;
+        appendLog('sys', '日志已清空。');
+      });
+
+      // ---------- 数据解析，规则与 HealthData.kt 对齐 ----------
+
+      function consumeChunk(chunk, source = 'TCP') {
+        state.rxBuffer += String(chunk).replace(/\r\n?/g, '\n');
+        let newlineIndex;
+
+        while ((newlineIndex = state.rxBuffer.indexOf('\n')) >= 0) {
+          const rawLine = state.rxBuffer.slice(0, newlineIndex);
+          state.rxBuffer = state.rxBuffer.slice(newlineIndex + 1);
+
+          const line = rawLine.trim();
+          updateBufferCount();
+
+          if (!line) continue;
+
+          appendLog(source === 'MOCK' ? 'mock' : 'rx', line, source === 'MOCK' ? 'MOCK' : 'RX');
+          parseLine(line);
+        }
+
+        updateBufferCount();
+      }
+
+      function updateBufferCount() {
+        $('bufferCount').textContent = String(state.rxBuffer.length);
+      }
+
+      function parseLine(line) {
+        let json;
+        try {
+          json = JSON.parse(line);
+        } catch (error) {
+          state.errors += 1;
+          $('errorCount').textContent = String(state.errors);
+          $('validBadge').className = 'pill bad';
+          $('validBadge').textContent = 'JSON 解析失败';
+          appendLog('err', `解析失败：${error.message}`);
+          $('latestJson').textContent = line;
+          return;
+        }
+
+        if (!json || typeof json !== 'object' || Array.isArray(json)) {
+          state.errors += 1;
+          $('errorCount').textContent = String(state.errors);
+          $('validBadge').className = 'pill bad';
+          $('validBadge').textContent = '格式错误';
+          appendLog('err', '报文不是 JSON 对象。');
+          return;
+        }
+
+        state.packets += 1;
+        $('packetCount').textContent = String(state.packets);
+
+        // org.json 的 optInt("valid", 1)：字段缺失时默认有效。
+        let valid = true;
+        if (json.valid !== undefined && json.valid !== null) {
+          valid = Number(json.valid) === 1;
+        }
+
+        const hr = valid ? finiteNumber(json.hr) : null;
+        const spo2 = valid ? finiteNumber(json.spo2) : null;
+        const envTemp = finiteNumber(json.env_temp);
+        const humidity = finiteNumber(json.humidity);
+
+        $('hrValue').textContent = formatNumber(hr);
+        $('spo2Value').textContent = formatNumber(spo2);
+        $('tempValue').textContent = formatNumber(envTemp);
+        $('humidityValue').textContent = formatNumber(humidity);
+        $('updatedAt').textContent = nowTime();
+
+        const badge = $('validBadge');
+        if (valid) {
+          badge.className = 'pill ok';
+          badge.textContent = '测量有效';
+        } else {
+          badge.className = 'pill wait';
+          badge.textContent = '测量无效：心率/血氧显示 --';
+          $('hrValue').textContent = '--';
+          $('spo2Value').textContent = '--';
+        }
+
+        $('latestJson').textContent = JSON.stringify(json, null, 2);
+      }
+
+      // ---------- WebSocket 到 Python 转发服务 ----------
+
+      function setBridge(online, text) {
+        state.bridgeOnline = online;
+        const dot = $('bridgeDot');
+        dot.className = 'dot ' + (online ? 'online' : 'error');
+        $('bridgeText').textContent = text;
+      }
+
+      function setEspState(espState, detail) {
+        state.espState = espState;
+        const dot = $('espDot');
+        const text = $('espStatusText');
+        const detailNode = $('espDetail');
+        const btn = $('connectBtn');
+
+        const map = {
+          disconnected: ['', '未连接'],
+          connecting: ['connecting', '连接中…'],
+          connected: ['online', '已连接'],
+          error: ['error', '连接错误'],
+          mock: ['connecting', '模拟数据运行中']
+        };
+        const [className, label] = map[espState] || ['', '未连接'];
+        dot.className = 'dot ' + className;
+        text.textContent = label;
+        if (detail) detailNode.textContent = detail;
+
+        if (espState === 'connected' || espState === 'connecting') {
+          btn.textContent = espState === 'connecting' ? '取消/断开' : '断开连接';
+          btn.classList.add('connected');
+        } else {
+          btn.textContent = '连接 ESP8266';
+          btn.classList.remove('connected');
+        }
+      }
+
+      function handleBridgeMessage(msg) {
+        if (!msg || typeof msg !== 'object') return;
+
+        switch (msg.type) {
+          case 'connecting':
+            stopMock(false);
+            setEspState('connecting', msg.message || '正在连接…');
+            appendLog('sys', msg.message || '正在连接…');
+            break;
+          case 'connected':
+            setEspState('connected', msg.message || '已连接');
+            appendLog('sys', msg.message || 'TCP 已连接。');
+            break;
+          case 'disconnected':
+            if (state.espState !== 'mock') {
+              setEspState('disconnected', msg.message || '连接已断开。');
+            }
+            appendLog('sys', msg.message || 'TCP 已断开。');
+            break;
+          case 'error':
+            setEspState('error', msg.message || '发生错误');
+            appendLog('err', msg.message || '未知错误');
+            break;
+          case 'tcp_data':
+            consumeChunk(msg.data || '', 'TCP');
+            break;
+          default:
+            appendLog('sys', JSON.stringify(msg));
+        }
+      }
+
+      function getNativeInfo() {
+        if (!state.native) return {};
+        try {
+          return JSON.parse(window.AndroidHealth.getInfo() || '{}');
+        } catch (_) {
+          return {};
+        }
+      }
+
+      function setupNativeBridge() {
+        window.NativeBridge = {
+          receive(raw) {
+            let msg = raw;
+            if (typeof raw === 'string') {
+              try {
+                msg = JSON.parse(raw);
+              } catch (_) {
+                consumeChunk(raw, 'TCP');
+                return;
+              }
+            }
+            handleBridgeMessage(msg);
+          }
+        };
+
+        const info = getNativeInfo();
+        setBridge(true, 'App 原生 TCP 已就绪');
+        appendLog(
+          'sys',
+          `Android 桥接已连接（版本 ${info.versionName || '?'} / ${info.versionCode || '?'}）。`
+        );
+      }
+
+      function connectBridge() {
+        if (state.native) {
+          setupNativeBridge();
+          return;
+        }
+
+        if (location.protocol === 'file:') {
+          $('fileBanner').hidden = false;
+          setBridge(false, '请通过本地服务打开');
+          return;
+        }
+
+        const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const url = `${protocol}//${location.host}/ws`;
+
+        let ws;
+        try {
+          ws = new WebSocket(url);
+        } catch (error) {
+          setBridge(false, '调试服务连接失败');
+          setTimeout(connectBridge, 1800);
+          return;
+        }
+
+        state.ws = ws;
+        setBridge(false, '调试服务连接中…');
+
+        ws.onopen = () => {
+          setBridge(true, '调试服务已连接');
+          appendLog('sys', '已连接本机调试转发服务。');
+        };
+
+        ws.onmessage = (event) => {
+          let msg;
+          try {
+            msg = JSON.parse(event.data);
+          } catch (_) {
+            consumeChunk(event.data, 'TCP');
+            return;
+          }
+          handleBridgeMessage(msg);
+        };
+
+        ws.onclose = () => {
+          setBridge(false, '调试服务断开，正在重连…');
+          setEspState('disconnected', '本机调试服务已断开。');
+          setTimeout(connectBridge, 1500);
+        };
+
+        ws.onerror = () => {
+          try { ws.close(); } catch (_) {}
+        };
+      }
+
+      function sendBridge(payload) {
+        if (state.native) {
+          try {
+            if (payload.type === 'connect') {
+              window.AndroidHealth.connect(String(payload.host || ''), Number(payload.port));
+            } else if (payload.type === 'disconnect') {
+              window.AndroidHealth.disconnect();
+            } else if (payload.type === 'send') {
+              const ok = window.AndroidHealth.send(String(payload.data || ''));
+              if (!ok) {
+                appendLog('err', '原生 TCP 发送失败：连接可能已关闭。');
+                return false;
+              }
+            }
+            return true;
+          } catch (error) {
+            appendLog('err', `Android 桥接调用失败：${error.message || error}`);
+            return false;
+          }
+        }
+
+        if (!state.ws || state.ws.readyState !== WebSocket.OPEN) {
+          appendLog('err', '调试服务尚未连接，请确认 server.py 正在运行。');
+          return false;
+        }
+        state.ws.send(JSON.stringify(payload));
+        return true;
+      }
+
+      // ---------- 连接按钮与输入记忆 ----------
+
+      const hostInput = $('hostInput');
+      const portInput = $('portInput');
+
+      hostInput.value = storageGet('espHost', '');
+      portInput.value = storageGet('espPort', '8080');
+
+      hostInput.addEventListener('input', () => storageSet('espHost', hostInput.value.trim()));
+      portInput.addEventListener('input', () => storageSet('espPort', portInput.value.trim()));
+
+      $('connectBtn').addEventListener('click', () => {
+        if (state.espState === 'connected' || state.espState === 'connecting') {
+          sendBridge({ type: 'disconnect' });
+          return;
+        }
+
+        const host = hostInput.value.trim();
+        const port = Number(portInput.value);
+
+        if (!host) {
+          setEspState('error', '请先填写 ESP8266 IP。');
+          hostInput.focus();
+          return;
+        }
+        if (!Number.isInteger(port) || port < 1 || port > 65535) {
+          setEspState('error', '端口必须是 1-65535 的整数。');
+          portInput.focus();
+          return;
+        }
+
+        stopMock(false);
+        storageSet('espHost', host);
+        storageSet('espPort', String(port));
+        sendBridge({ type: 'connect', host, port });
+      });
+
+      $('sendBtn').addEventListener('click', sendTcpText);
+      $('sendInput').addEventListener('keydown', (event) => {
+        if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') sendTcpText();
+      });
+
+      $('fillTestBtn').addEventListener('click', () => {
+        $('sendInput').value = '{"cmd":"ping"}';
+        $('sendInput').focus();
+      });
+
+      function sendTcpText() {
+        const input = $('sendInput');
+        const text = input.value;
+        if (!text) return;
+
+        if (state.espState !== 'connected') {
+          appendLog('err', 'ESP8266 尚未连接，不能发送 TCP 数据。');
+          return;
+        }
+
+        const ending = $('lineEnding').value;
+        let suffix = '';
+        if (ending === 'lf') suffix = '\n';
+        if (ending === 'crlf') suffix = '\r\n';
+
+        if (sendBridge({ type: 'send', data: text + suffix })) {
+          const endingText = ending === 'none' ? '无换行' : ending.toUpperCase();
+          appendLog('tx', `${text}    [${endingText}]`);
+        }
+      }
+
+      // ---------- 模拟数据 ----------
+
+      function buildMockLine() {
+        state.mockTick += 1;
+        const invalid = state.mockTick % 9 === 0;
+        const hr = 72 + Math.round(5 * Math.sin(state.mockTick / 4) * 10) / 10;
+        const spo2 = 97 + Math.round(Math.sin(state.mockTick / 7) * 1.2 * 10) / 10;
+        const temp = 24.6 + Math.round(Math.sin(state.mockTick / 10) * 0.7 * 10) / 10;
+        const humidity = 47 + Math.round(Math.cos(state.mockTick / 8) * 3.5 * 10) / 10;
+
+        return JSON.stringify({
+          hr: Number(hr.toFixed(1)),
+          spo2: Number(spo2.toFixed(1)),
+          env_temp: Number(temp.toFixed(1)),
+          humidity: Number(humidity.toFixed(1)),
+          valid: invalid ? 0 : 1
+        });
+      }
+
+      function stopMock(resetState = true) {
+        if (state.mockTimer !== null) {
+          clearInterval(state.mockTimer);
+          state.mockTimer = null;
+          $('mockBtn').textContent = '模拟数据';
+          appendLog('sys', '模拟数据已停止。');
+          if (resetState && state.espState === 'mock') {
+            setEspState('disconnected', '模拟模式已停止。可连接真实 ESP8266。');
+          }
+        }
+      }
+
+      $('mockBtn').addEventListener('click', () => {
+        if (state.mockTimer !== null) {
+          stopMock(true);
+          return;
+        }
+
+        if (state.espState === 'connected' || state.espState === 'connecting') {
+          sendBridge({ type: 'disconnect' });
+        }
+
+        setEspState('mock', '正在本机生成测试 JSON，不需要硬件。');
+        $('mockBtn').textContent = '停止模拟';
+        appendLog('mock', '模拟数据源已启动，约 1 秒一帧。');
+
+        // 立即来一帧，随后定时生成。
+        consumeChunk(buildMockLine() + '\n', 'MOCK');
+        state.mockTimer = setInterval(() => {
+          consumeChunk(buildMockLine() + '\n', 'MOCK');
+        }, 1000);
+      });
+
+      // ---------- 命令复制与生成 ----------
+
+      function copyText(text) {
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(text).then(
+            () => appendLog('sys', '命令已复制到剪贴板。'),
+            () => fallbackCopy(text)
+          );
+        } else {
+          fallbackCopy(text);
+        }
+      }
+
+      function fallbackCopy(text) {
+        const area = document.createElement('textarea');
+        area.value = text;
+        area.style.position = 'fixed';
+        area.style.opacity = '0';
+        document.body.appendChild(area);
+        area.focus();
+        area.select();
+        try {
+          document.execCommand('copy');
+          appendLog('sys', '命令已复制到剪贴板。');
+        } catch (_) {
+          appendLog('err', '复制失败，请手动选择命令文本。');
+        }
+        area.remove();
+      }
+
+      document.querySelectorAll('.copy-btn').forEach((button) => {
+        button.addEventListener('click', () => {
+          let text;
+          if (button.dataset.text) {
+            text = button.dataset.text;
+          } else if (button.dataset.target) {
+            text = $(button.dataset.target).textContent;
+          }
+          if (text) copyText(text);
+        });
+      });
+
+      function refreshConnectCommand() {
+        const ssid = $('ssidInput').value.trim() || '<热点名>';
+        const pwd = $('pwdInput').value || '<密码>';
+        $('connectCmd').textContent = `esp8266 connect "${ssid}" "${pwd}"`;
+      }
+
+      $('ssidInput').addEventListener('input', refreshConnectCommand);
+      $('pwdInput').addEventListener('input', refreshConnectCommand);
+
+      // ---------- APK / 局域网地址信息 ----------
+
+      function formatSize(size) {
+        if (!Number.isFinite(size)) return '';
+        if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KB`;
+        return `${(size / 1024 / 1024).toFixed(2)} MB`;
+      }
+
+      function applyNativeModeUi() {
+        if (!state.native) return;
+
+        document.body.classList.add('app-mode');
+        $('connectionHint').textContent = 'TCP 连接由 Android 原生层建立，不经过电脑 Python 转发。';
+        $('appNetworkNote').hidden = false;
+        $('apkCardTitle').textContent = 'App 版本与更新';
+        $('apkTitle').textContent = '应用内 APK 更新';
+
+        const info = getNativeInfo();
+        const serverUrl = info.serverUrl || '';
+        $('apkMeta').textContent =
+          `当前版本 ${info.versionName || '?'}（${info.versionCode || '?'}）` +
+          (serverUrl ? ` · 服务器 ${serverUrl}` : ' · 未配置更新服务器');
+
+        const link = $('apkLink');
+        link.classList.remove('disabled');
+        link.textContent = '检查 APK 更新';
+        link.setAttribute('href', '#update');
+        link.addEventListener('click', (event) => {
+          event.preventDefault();
+          try {
+            window.AndroidHealth.checkUpdate();
+          } catch (error) {
+            appendLog('err', `无法调起更新检查：${error.message || error}`);
+          }
+        });
+      }
+
+      async function loadInfo() {
+        if (state.native) {
+          applyNativeModeUi();
+          return;
+        }
+
+        try {
+          const response = await fetch('/api/info', { cache: 'no-store' });
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          const info = await response.json();
+
+          const apk = info.apk || {};
+          const link = $('apkLink');
+          const meta = $('apkMeta');
+          const apkPath = apk.url || '/app-debug.apk';
+          const cacheBuster = apk.modified ? encodeURIComponent(apk.modified) : String(Date.now());
+          const downloadPath = `${apkPath}?v=${cacheBuster}`;
+
+          if (apk.available) {
+            link.classList.remove('disabled');
+            link.href = downloadPath;
+            const modified = apk.modified ? apk.modified.replace('T', ' ') : '未知时间';
+            meta.textContent = `${apk.sizeText || formatSize(apk.size)} · 构建时间 ${modified}`;
+          } else {
+            link.classList.add('disabled');
+            link.removeAttribute('href');
+            meta.textContent = '尚未找到 APK，请先在电脑上构建。';
+          }
+
+          let phoneOrigin = location.origin;
+          if (['localhost', '127.0.0.1'].includes(location.hostname) &&
+              Array.isArray(info.lanIps) && info.lanIps.length > 0) {
+            phoneOrigin = `${location.protocol}//${info.lanIps[0]}:${location.port}`;
+          }
+          $('phoneUrl').textContent = phoneOrigin + '/';
+          if (apk.available) {
+            $('apkUrl').textContent = phoneOrigin + downloadPath;
+          }
+        } catch (error) {
+          $('apkMeta').textContent = '无法读取服务信息。';
+          $('phoneUrl').textContent = location.origin + '/';
+          $('apkUrl').textContent = location.origin + '/app-debug.apk';
+        }
+      }
+
+      // ---------- 初始化 ----------
+
+      setEspState('disconnected');
+      appendLog('sys', '页面已加载。先启动 ESP8266 TCP Server，再点击连接。');
+      loadInfo();
+      connectBridge();
+    })();
+  </script>
+</body>
+</html>

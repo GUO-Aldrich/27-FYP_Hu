@@ -1,0 +1,22 @@
+# dot files
+/.vscode/launch.json
+/.settings
+/.eide/log
+/.eide.usr.ctx.json
+
+# project out
+/build
+/bin
+/obj
+/out
+
+# eide template
+*.ept
+*.eide-template
+
+# local Git metadata backup used when merging into the parent repository
+/.git-backup/
+
+# local build logs
+/build_log.txt
+/build_log2.txt
