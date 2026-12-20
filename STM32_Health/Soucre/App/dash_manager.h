@@ -20,7 +20,19 @@
 void DashMgr_Init(void);
 
 /**
- * @brief 按当前数据整页重绘仪表盘 (不清空缓存/历史)
+ * @brief 切回仪表页前补采一次电量/WiFi 等慢变状态 (不刷屏)
+ * @note  与 DashMgr_Render() 配对, 页面扫描过渡只在开始前采样一次, 避免逐条带重复 ADC
+ */
+void DashMgr_PrepareRedraw(void);
+
+/**
+ * @brief 仅按当前缓存数据重绘仪表页 (可在 LCD 全局裁剪窗内重复调用)
+ * @note  会复位 Dashboard 控件缓存并完整执行页面绘制逻辑; 不做 ADC/传感器采样。
+ */
+void DashMgr_Render(void);
+
+/**
+ * @brief 按当前数据整页重绘仪表盘 (采样 + 渲染)
  * @note  从其它页面 (如 RTC 时钟页) 切回参数页时调用, 一次画完静态框架与全部数值
  */
 void DashMgr_Redraw(void);

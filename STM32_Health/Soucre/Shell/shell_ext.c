@@ -13,6 +13,8 @@
 #include "shell.h"
 #include "shell_ext.h"
 
+#include <string.h>
+
 
 extern ShellCommand* shellSeekCommand(Shell *shell,
                                       const char *cmd,
@@ -227,8 +229,14 @@ static unsigned int shellExtParseNumber(char *string)
     }
     if (type == NUM_TYPE_FLOAT && devide != 0)
     {
+        unsigned int floatBits;
+
+        _Static_assert(sizeof(floatBits) == sizeof(valueFloat),
+                       "float and unsigned int must have the same size");
         valueFloat = (float)valueInt / devide * sign;
-        return *(unsigned int *)(&valueFloat);
+        /* 用 memcpy 取出 float 的二进制表示，避免违反严格别名规则 */
+        memcpy(&floatBits, &valueFloat, sizeof(valueFloat));
+        return floatBits;
     }
     else
     {

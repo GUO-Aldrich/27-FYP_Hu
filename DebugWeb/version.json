@@ -1,9 +1,9 @@
 {
-    "versionCode":  3,
-    "versionName":  "1.2",
+    "versionCode":  7,
+    "versionName":  "1.5",
     "apk":  "app-debug.apk",
-    "size":  738350,
-    "sha256":  "902a0d4c5688838e05d9e652e2d14a9503dbae918d4b9ff44a8caf24eb5c1041",
-    "notes":  "恢复原生健康数据界面，新增独立网络调试页。",
-    "builtAt":  "2026-12-18T18:09:02"
+    "size":  821076,
+    "sha256":  "769acc8095e8ee674a92acf52318dede3755b0761642b6093ff37f251e8628ea",
+    "notes":  "新增首次联网北京时间自动校时，连接页支持北京、纽约、伦敦等时区手动同步。",
+    "builtAt":  "2026-12-20T15:27:18"
 }

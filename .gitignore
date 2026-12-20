@@ -1,0 +1,31 @@
+# ============================================================================
+# Root-level ignore rules
+# 子工程自身的 AndroidHealthApp/.gitignore 与 STM32_Health/.gitignore 继续生效。
+# 当前仓库按“仅源码”维护：忽略预编译 APK、UI 设计稿和本地分享/IDE 文件。
+# ============================================================================
+
+# 预编译安装包（可由 AndroidHealthApp 源码构建）
+*.apk
+*.aab
+
+# UI 设计原型与本地 HTML 分享包
+/STM32-SysUI-240x320/
+/.trae-html-share-packages/
+
+# Trae / 编辑器本地配置（STM32_Health/.vscode 中已跟踪的 tasks.json 不受影响）
+/.trae/
+/.vscode/
+
+# Python / DebugWeb
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# 操作系统与杂项
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+*.tmp
+*.bak

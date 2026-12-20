@@ -36,13 +36,12 @@ targets:
         - Soucre/Shell
         - Soucre/Alarm
         - Soucre/AHT20
-        - Soucre/Cmd
         - Soucre/MAX30102
         - Soucre/KEY
         - Soucre/LCD
         - Soucre/ESP8266_WIFI
         - Soucre/RTC
-        - Soucre/Dash
+        - Soucre/App
       libList: []
     excludeList: []
     settings:
@@ -63,7 +62,7 @@ targets:
             language-cpp: c++11
             one-elf-section-per-data: true
             one-elf-section-per-function: true
-            optimization: level-debug
+            optimization: level-size
             warnings: all-warnings
           global:
             $float-abi-type: hard
@@ -80,7 +79,7 @@ targets:
             LIB_FLAGS: -lm
             output-format: elf
             remove-unused-input-sections: true
-            use-float-printf: true
+            use-float-printf: false
         scatterFilePath: STM32F103xx_FLASH.ld
         storageLayout:
           RAM: []

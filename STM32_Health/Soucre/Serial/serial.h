@@ -29,6 +29,10 @@ void shell_task(void);
 /** @brief 读取并清零 Ctrl+C 标志, 供阻塞命令轮询实现中断退出 */
 uint8_t Shell_ConsumeCtrlC(void);
 
+/** @brief USART1 接收缓冲满丢弃字节数 / UART 错误次数 */
+uint32_t Serial_GetRxOverrunCount(void);
+uint32_t Serial_GetUartErrorCount(void);
+
 /* printf 输出函数的原型: GCC 工具链下 syscalls.c 用 __io_putchar 作为弱符号,
  * 这里提供同名强定义完成重定向; 其它工具链回退到 fputc */
 #ifndef __GNU__

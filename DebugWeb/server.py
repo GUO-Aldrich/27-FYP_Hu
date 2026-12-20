@@ -32,9 +32,20 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
 
+try:
+    import serial  # type: ignore
+    from serial.tools import list_ports  # type: ignore
+
+    SERIAL_AVAILABLE = True
+except Exception:  # pyserial 是可选依赖；缺失时网页仍可用 Web Serial/TCP 调试。
+    serial = None  # type: ignore
+    list_ports = None  # type: ignore
+    SERIAL_AVAILABLE = False
+
 BASE_DIR = Path(__file__).resolve().parent
 PROJECT_DIR = BASE_DIR.parent
-INDEX_FILE = BASE_DIR / "webapp" / "index.html"
+WEBAPP_DIR = BASE_DIR / "webapp"
+INDEX_FILE = WEBAPP_DIR / "index.html"
 VERSION_FILE = BASE_DIR / "version.json"
 DEFAULT_APK = (
     PROJECT_DIR
@@ -49,6 +60,56 @@ DEFAULT_APK = (
 
 WS_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 MAX_WS_PAYLOAD = 1 * 1024 * 1024
+DEFAULT_BAUD = 115200
+
+
+def serial_port_list() -> list[dict]:
+    """返回运行 server.py 的电脑上的串口列表。"""
+    if not SERIAL_AVAILABLE or list_ports is None:
+        return []
+
+    ports: list[dict] = []
+    try:
+        for item in list_ports.comports():
+            description = item.description or ""
+            hwid = item.hwid or ""
+            ports.append(
+                {
+                    "device": item.device,
+                    "description": description,
+                    "hwid": hwid,
+                }
+            )
+    except Exception as exc:  # 某些虚拟串口驱动会在枚举时抛异常。
+        print(f"[串口] 枚举失败: {exc}")
+        return []
+
+    def port_score(port: dict) -> tuple[int, str]:
+        text = f"{port['description']} {port['hwid']}".upper()
+        # 优先板载 USB-TTL（CH340/CP210x/FT232 等），蓝牙串口通常不是调试口。
+        if any(key in text for key in ("CH340", "CH341", "CP210", "FTDI", "FT232", "USB SERIAL", "JTAG")):
+            group = 0
+        elif text.startswith("USB") or "USB\\" in text:
+            group = 1
+        else:
+            group = 2
+        return group, port["device"]
+
+    return sorted(ports, key=port_score)
+
+
+def resolve_apk_path(cli_apk: str | None = None) -> Path:
+    """优先使用 --apk；否则在构建产物和项目根目录发布包中选最新的一个。"""
+    if cli_apk:
+        return Path(cli_apk).expanduser().resolve()
+
+    candidates = [DEFAULT_APK]
+    candidates.extend(PROJECT_DIR.glob("HealthMonitor-v*.apk"))
+
+    existing = [path for path in candidates if path.is_file()]
+    if existing:
+        return max(existing, key=lambda path: path.stat().st_mtime).resolve()
+    return DEFAULT_APK.resolve()
 
 
 def human_size(num: int) -> str:
@@ -111,6 +172,9 @@ class WebSocketConnection:
         self.state_lock = threading.Lock()
         self.upstream: socket.socket | None = None
         self.session = 0
+        self.serial_conn: "serial.Serial | None" = None
+        self.serial_session = 0
+        self.serial_lock = threading.RLock()
         self.closed = False
 
     def run(self) -> None:
@@ -130,6 +194,7 @@ class WebSocketConnection:
             self.handler.log_message("WebSocket 结束: %s (%s)", self.client, exc)
         finally:
             self.close_upstream(notify=False)
+            self.close_serial(notify=False)
             with self.send_lock:
                 self.closed = True
             try:
@@ -161,13 +226,31 @@ class WebSocketConnection:
             self.open_upstream(host, port)
 
         elif msg_type == "send":
-            data = request.get("data", "")
-            if not isinstance(data, str):
-                return
-            self.send_upstream_data(data)
+            self.send_upstream_data(
+                data=request.get("data"),
+                data_b64=request.get("data_b64"),
+            )
 
         elif msg_type == "disconnect":
             self.close_upstream(notify=True)
+
+        elif msg_type == "serial_list":
+            self.send_serial_ports()
+
+        elif msg_type == "serial_open":
+            self.open_serial(
+                str(request.get("port", "")).strip(),
+                request.get("baud", DEFAULT_BAUD),
+            )
+
+        elif msg_type == "serial_data":
+            self.send_serial_data(
+                data=request.get("data"),
+                data_b64=request.get("data_b64"),
+            )
+
+        elif msg_type == "serial_close":
+            self.close_serial(notify=True)
 
         else:
             self.send_event("error", message=f"未知消息类型: {msg_type!r}")
@@ -253,7 +336,25 @@ class WebSocketConnection:
                 session=session,
             )
 
-    def send_upstream_data(self, text: str) -> None:
+    @staticmethod
+    def decode_browser_bytes(data: object, data_b64: object) -> bytes | None:
+        if isinstance(data_b64, str) and data_b64:
+            try:
+                raw = base64.b64decode(data_b64, validate=True)
+            except (ValueError, TypeError):
+                return None
+            return raw if raw else None
+
+        if isinstance(data, str) and data:
+            return data.encode("utf-8")
+        return None
+
+    def send_upstream_data(self, data: object = None, data_b64: object = None) -> None:
+        raw = self.decode_browser_bytes(data, data_b64)
+        if raw is None:
+            self.send_event("error", message="发送数据为空或 Base64 不合法")
+            return
+
         with self.state_lock:
             sock = self.upstream
 
@@ -262,7 +363,7 @@ class WebSocketConnection:
             return
 
         try:
-            sock.sendall(text.encode("utf-8"))
+            sock.sendall(raw)
         except OSError as exc:
             self.send_event("error", message=f"发送失败：{exc}")
             self.close_upstream(notify=False)
@@ -273,8 +374,8 @@ class WebSocketConnection:
                 chunk = sock.recv(4096)
                 if not chunk:
                     break
-                text = chunk.decode("utf-8", errors="replace")
-                self.send_event("tcp_data", data=text, session=session)
+                encoded = base64.b64encode(chunk).decode("ascii")
+                self.send_event("tcp_data", data_b64=encoded, session=session)
         except OSError as exc:
             self.handler.log_message("TCP 读取异常: %s", exc)
         finally:
@@ -308,6 +409,179 @@ class WebSocketConnection:
         if isinstance(exc, OSError):
             return f"无法连接：{exc}"
         return "连接失败"
+
+    # ---------- 服务端串口 ----------
+
+    def send_serial_ports(self) -> None:
+        self.send_event(
+            "serial_ports",
+            available=SERIAL_AVAILABLE,
+            ports=serial_port_list(),
+        )
+
+    def open_serial(self, port: str, baud: object) -> None:
+        if not SERIAL_AVAILABLE:
+            self.send_event(
+                "serial_state",
+                state="error",
+                message="当前 Python 未安装 pyserial。请在服务器电脑执行 pip install pyserial，或改用网页的 Web Serial 直连。",
+            )
+            return
+
+        if not port:
+            self.send_event("serial_state", state="error", message="请选择串口号")
+            return
+
+        try:
+            baudrate = int(baud)
+        except (TypeError, ValueError):
+            self.send_event("serial_state", state="error", message="波特率必须是整数")
+            return
+
+        if not 1 <= baudrate <= 4_000_000:
+            self.send_event("serial_state", state="error", message="波特率超出合理范围")
+            return
+
+        self.close_serial(notify=False)
+
+        with self.serial_lock:
+            self.serial_session += 1
+            session = self.serial_session
+
+        self.send_event(
+            "serial_state",
+            state="opening",
+            port=port,
+            baud=baudrate,
+            session=session,
+            message=f"正在打开 {port} @ {baudrate}",
+        )
+
+        try:
+            ser = serial.Serial(
+                port=port,
+                baudrate=baudrate,
+                bytesize=serial.EIGHTBITS,
+                parity=serial.PARITY_NONE,
+                stopbits=serial.STOPBITS_ONE,
+                timeout=0.2,
+                write_timeout=2.0,
+            )
+        except Exception as exc:
+            self.send_event(
+                "serial_state",
+                state="error",
+                port=port,
+                session=session,
+                message=f"打开串口失败：{exc}",
+            )
+            self.handler.log_message("串口打开失败 %s: %s", port, exc)
+            return
+
+        with self.serial_lock:
+            if session != self.serial_session:
+                try:
+                    ser.close()
+                except Exception:
+                    pass
+                return
+            self.serial_conn = ser
+
+        self.handler.log_message("串口已打开: %s @ %s", port, baudrate)
+        self.send_event(
+            "serial_state",
+            state="open",
+            port=port,
+            baud=baudrate,
+            session=session,
+            message=f"{port} 已连接（{baudrate} 8N1）",
+        )
+
+        reader = threading.Thread(
+            target=self.serial_reader,
+            args=(session, ser),
+            daemon=True,
+            name=f"serial-reader-{self.client}",
+        )
+        reader.start()
+
+    def close_serial(self, notify: bool, reason: str = "串口已关闭") -> None:
+        with self.serial_lock:
+            ser = self.serial_conn
+            self.serial_conn = None
+            self.serial_session += 1
+            session = self.serial_session
+
+        if ser is not None:
+            try:
+                ser.close()
+            except Exception:
+                pass
+
+        if notify:
+            self.send_event(
+                "serial_state",
+                state="closed",
+                session=session,
+                message=reason,
+            )
+
+    def send_serial_data(self, data: object = None, data_b64: object = None) -> None:
+        raw = self.decode_browser_bytes(data, data_b64)
+        if raw is None:
+            self.send_event("serial_state", state="error", message="串口发送内容为空或编码错误")
+            return
+
+        with self.serial_lock:
+            ser = self.serial_conn
+            if ser is None:
+                self.send_event("serial_state", state="error", message="串口尚未连接")
+                return
+            try:
+                ser.write(raw)
+                ser.flush()
+            except Exception as exc:
+                self.send_event("serial_state", state="error", message=f"串口写入失败：{exc}")
+                self.serial_conn = None
+                try:
+                    ser.close()
+                except Exception:
+                    pass
+                return
+
+    def serial_reader(self, session: int, ser: "serial.Serial") -> None:
+        try:
+            while True:
+                try:
+                    chunk = ser.read(4096)
+                except Exception as exc:
+                    self.handler.log_message("串口读取异常: %s", exc)
+                    break
+
+                if not chunk:
+                    continue
+
+                encoded = base64.b64encode(chunk).decode("ascii")
+                self.send_event("serial_data", data_b64=encoded, session=session)
+        finally:
+            current = False
+            with self.serial_lock:
+                if session == self.serial_session and self.serial_conn is ser:
+                    self.serial_conn = None
+                    current = True
+
+            try:
+                ser.close()
+            except Exception:
+                pass
+
+            if current:
+                self.send_event(
+                    "serial_state",
+                    state="closed",
+                    session=session,
+                    message="串口设备已断开或读取结束",
+                )
 
     # ---------- WebSocket 帧 ----------
 
@@ -440,12 +714,32 @@ class DebugHandler(BaseHTTPRequestHandler):
             self.serve_file(INDEX_FILE, "text/html; charset=utf-8", no_cache=True, send_body=send_body)
             return
 
+        if path in ("/app.js", "/styles.css"):
+            content_type = (
+                "text/javascript; charset=utf-8"
+                if path.endswith(".js")
+                else "text/css; charset=utf-8"
+            )
+            self.serve_file(WEBAPP_DIR / path.lstrip("/"), content_type, no_cache=True, send_body=send_body)
+            return
+
         if path in ("/app-debug.apk", "/app.apk"):
             self.serve_apk(send_body=send_body)
             return
 
         if path == "/api/info":
             self.serve_json(self.build_info(), send_body=send_body)
+            return
+
+        if path == "/api/serial/ports":
+            self.serve_json(
+                {
+                    "available": SERIAL_AVAILABLE,
+                    "ports": serial_port_list(),
+                    "defaultBaud": DEFAULT_BAUD,
+                },
+                send_body=send_body,
+            )
             return
 
         if path == "/update.json":
@@ -475,12 +769,43 @@ class DebugHandler(BaseHTTPRequestHandler):
                 modified=datetime.fromtimestamp(stat.st_mtime).isoformat(timespec="seconds"),
             )
 
+        version_file = self.read_version_file()
+
         return {
             "service": "stm32-health-web-debug",
-            "version": "1.1.0",
+            "version": "2.0.0",
+            "firmwareProtocol": "AA55-v1-binary",
             "defaultEspPort": 8080,
+            "defaultBaud": DEFAULT_BAUD,
             "lanIps": lan_ipv4_list(),
             "apk": apk_info,
+            "apkVersion": {
+                "versionCode": version_file.get("versionCode"),
+                "versionName": version_file.get("versionName"),
+            },
+            "serial": {
+                "available": SERIAL_AVAILABLE,
+                "ports": serial_port_list(),
+            },
+            "protocol": {
+                "sof": ["AA", "55"],
+                "version": 1,
+                "crc": "CRC16/MODBUS over VER..PAYLOAD",
+                "maxPayload": 110,
+                "types": {
+                    "0x01": "HELLO",
+                    "0x02": "PING",
+                    "0x03": "PONG",
+                    "0x10": "ENV_DATA",
+                    "0x11": "VITALS_DATA",
+                    "0x12": "WAVE_DATA",
+                    "0x13": "PARAMS",
+                    "0x20": "COMMAND",
+                    "0x21": "WIFI_PROV",
+                    "0x22": "WIFI_STATUS",
+                    "0x7F": "ACK",
+                },
+            },
             "updateUrl": "/update.json",
             "time": datetime.now().isoformat(timespec="seconds"),
         }
@@ -698,7 +1023,7 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="STM32 Health 网页调试服务")
     parser.add_argument("--host", default="0.0.0.0", help="监听地址，默认 0.0.0.0")
     parser.add_argument("--port", type=int, default=8000, help="起始端口，默认 8000；占用时自动后移")
-    parser.add_argument("--apk", default=str(DEFAULT_APK), help="APK 文件路径")
+    parser.add_argument("--apk", default=None, help="APK 文件路径；默认自动选择最新 APK")
     parser.add_argument("--no-browser", action="store_true", help="启动后不自动打开浏览器")
     return parser.parse_args()
 
@@ -710,13 +1035,20 @@ def main() -> int:
         print(f"[错误] 找不到网页文件：{INDEX_FILE}")
         return 1
 
-    DebugHandler.apk_path = Path(args.apk).expanduser().resolve()
+    DebugHandler.apk_path = resolve_apk_path(args.apk)
 
     try:
         port = find_available_port(args.host, args.port)
     except RuntimeError as exc:
         print(f"[错误] {exc}")
         return 1
+
+    if port != args.port:
+        print("!" * 68)
+        print(f"[警告] 首选端口 {args.port} 已被占用，本次服务改到 {port}。")
+        print(f"       如果你在浏览器打开 http://localhost:{args.port}/ 看到无样式旧页面，")
+        print("       请关闭占用该端口的旧版 server.py / 调试.bat 窗口，再重新启动。")
+        print("!" * 68)
 
     try:
         httpd = ThreadingHTTPServer((args.host, port), DebugHandler)
@@ -744,9 +1076,20 @@ def main() -> int:
     else:
         print("  APK 状态   : 文件不存在（网页仍可调试，下载链接会提示）")
     print()
+
+    ports = serial_port_list()
+    if SERIAL_AVAILABLE:
+        if ports:
+            print("  服务端串口 : " + ", ".join(p["device"] for p in ports))
+        else:
+            print("  服务端串口 : pyserial 已就绪，当前未枚举到串口设备")
+    else:
+        print("  服务端串口 : 未启用（可选 pip install pyserial；也可使用网页 Web Serial）")
+
+    print()
     print("  使用前提   : 电脑、手机、ESP8266 位于同一个手机热点/局域网；")
-    print("               首次在串口执行 esp8266 connect \"热点\" \"密码\"，")
-    print("               固件联网后会自动建立 8080 TCP Server。")
+    print("               Shell 命令请在网页“串口终端”或本机串口中输入；")
+    print("               ESP8266 联网后会自动建立 8080 TCP Server。")
     print("  停止服务   : 在本窗口按 Ctrl+C。")
     print("=" * 68)
 

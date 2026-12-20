@@ -22,7 +22,7 @@ TARGET = STM32_Health
 # debug build?
 DEBUG = 1
 # optimization
-OPT = -Og
+OPT = -Os
 
 
 #######################################
@@ -35,56 +35,11 @@ BUILD_DIR = build
 # source
 ######################################
 # C sources
-C_SOURCES =  \
-Core/Src/main.c \
-Core/Src/gpio.c \
-Core/Src/dma.c
-Core/Src/adc.c \
-Core/Src/i2c.c \
-Core/Src/spi.c \
-Core/Src/usart.c \
-Core/Src/stm32f1xx_it.c \
-Core/Src/stm32f1xx_hal_msp.c \
-Drivers/STM32F1xx_HAL_Driver/Src/stm32f1xx_hal_gpio_ex.c \
-Drivers/STM32F1xx_HAL_Driver/Src/stm32f1xx_hal_adc.c \
-Drivers/STM32F1xx_HAL_Driver/Src/stm32f1xx_hal_adc_ex.c \
-Drivers/STM32F1xx_HAL_Driver/Src/stm32f1xx_hal.c \
-Drivers/STM32F1xx_HAL_Driver/Src/stm32f1xx_hal_rcc.c \
-Drivers/STM32F1xx_HAL_Driver/Src/stm32f1xx_hal_rcc_ex.c \
-Drivers/STM32F1xx_HAL_Driver/Src/stm32f1xx_hal_gpio.c \
-Drivers/STM32F1xx_HAL_Driver/Src/stm32f1xx_hal_dma.c \
-Drivers/STM32F1xx_HAL_Driver/Src/stm32f1xx_hal_cortex.c \
-Drivers/STM32F1xx_HAL_Driver/Src/stm32f1xx_hal_pwr.c \
-Drivers/STM32F1xx_HAL_Driver/Src/stm32f1xx_hal_flash.c \
-Drivers/STM32F1xx_HAL_Driver/Src/stm32f1xx_hal_flash_ex.c \
-Drivers/STM32F1xx_HAL_Driver/Src/stm32f1xx_hal_exti.c \
-Drivers/STM32F1xx_HAL_Driver/Src/stm32f1xx_hal_i2c.c \
-Drivers/STM32F1xx_HAL_Driver/Src/stm32f1xx_hal_spi.c \
-Drivers/STM32F1xx_HAL_Driver/Src/stm32f1xx_hal_uart.c \
-Core/Src/system_stm32f1xx.c \
-Core/Src/sysmem.c \
-Core/Src/syscalls.c \
-Soucre/Serial/serial.c \
-Soucre/Shell/shell.c \
-Soucre/Shell/shell_companion.c \
-Soucre/Shell/shell_ext.c \
-Soucre/AHT20/aht20.c \
-Soucre/Alarm/alarm.c \
-Soucre/MAX30102/max30102.c \
-Soucre/MAX30102/max30102_cmd.c \
-Soucre/KEY/key.c \
-Soucre/LCD/st7789v.c \
-Soucre/LCD/st7789v_font.c \
-Soucre/Cmd/cmd_sensor.c \
-Soucre/RTC/rtc_ui.c \
-Soucre/RTC/rtc_bare.c \
-Soucre/Dash/dashboard.c \
-Soucre/Dash/dash_manager.c \
-Soucre/Dash/dash_cmd.c \
-Core/Src/rtc.c \
-Drivers/STM32F1xx_HAL_Driver/Src/stm32f1xx_hal_rtc.c \
-Drivers/STM32F1xx_HAL_Driver/Src/stm32f1xx_hal_rtc_ex.c \
-Core/Src/dma.c
+# 使用通配符自动包含 CubeMX Core、HAL 驱动以及 Soucre 下各模块源文件，
+# 避免新增 health_proto.c / esp8266.c 等文件后手工维护长列表漏加反斜杠。
+C_SOURCES = $(wildcard Core/Src/*.c)
+C_SOURCES += $(wildcard Drivers/STM32F1xx_HAL_Driver/Src/*.c)
+C_SOURCES += $(wildcard Soucre/*/*.c)
 
 # ASM sources
 ASM_SOURCES =  \
@@ -150,6 +105,7 @@ C_INCLUDES =  \
 -IDrivers/STM32F1xx_HAL_Driver/Inc/Legacy \
 -IDrivers/CMSIS/Device/ST/STM32F1xx/Include \
 -IDrivers/CMSIS/Include \
+-ISoucre \
 -ISoucre/Serial \
 -ISoucre/Shell \
 -ISoucre/AHT20 \
@@ -157,9 +113,8 @@ C_INCLUDES =  \
 -ISoucre/MAX30102 \
 -ISoucre/KEY \
 -ISoucre/LCD \
--ISoucre/Cmd \
 -ISoucre/RTC \
--ISoucre/Dash \
+-ISoucre/App \
 -ISoucre/ESP8266_WIFI
 
 

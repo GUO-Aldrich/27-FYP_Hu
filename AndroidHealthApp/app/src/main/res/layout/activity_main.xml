@@ -5,361 +5,1385 @@
     android:layout_height="match_parent"
     android:background="@color/background">
 
-    <ScrollView
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:clipToPadding="false"
-        android:fillViewport="true"
-        android:overScrollMode="ifContentScrolls"
-        android:scrollbars="vertical">
+        android:orientation="vertical">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
             android:paddingLeft="18dp"
-            android:paddingTop="18dp"
+            android:paddingTop="16dp"
             android:paddingRight="18dp"
-            android:paddingBottom="24dp">
+            android:paddingBottom="8dp">
 
             <LinearLayout
-                android:layout_width="match_parent"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/app_name"
-                        android:textColor="@color/text_primary"
-                        android:textSize="27sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="3dp"
-                        android:text="@string/app_subtitle"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="13sp" />
-                </LinearLayout>
-
-                <Button
-                    android:id="@+id/debugButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="40dp"
-                    android:layout_marginEnd="6dp"
-                    android:background="@drawable/bg_button_outline"
-                    android:minWidth="0dp"
-                    android:paddingLeft="14dp"
-                    android:paddingRight="14dp"
-                    android:text="@string/debug_open"
-                    android:textColor="@color/primary"
-                    android:textSize="13sp" />
-
-                <ImageButton
-                    android:id="@+id/updateButton"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:background="?android:attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="APK 更新设置"
-                    android:padding="8dp"
-                    android:src="@android:drawable/ic_menu_preferences" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:background="@drawable/bg_card"
-                android:orientation="vertical"
-                android:padding="15dp">
+                android:layout_weight="1"
+                android:orientation="vertical">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/connection_settings"
+                    android:text="@string/app_name"
                     android:textColor="@color/text_primary"
-                    android:textSize="16sp"
+                    android:textSize="26sp"
                     android:textStyle="bold" />
 
-                <LinearLayout
-                    android:layout_width="match_parent"
+                <TextView
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="11dp"
-                    android:orientation="horizontal">
+                    android:layout_marginTop="2dp"
+                    android:text="STM32 · ESP8266 · AHT20 / MAX30102"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="12sp" />
+            </LinearLayout>
 
-                    <EditText
-                        android:id="@+id/hostEdit"
-                        android:layout_width="0dp"
-                        android:layout_height="46dp"
-                        android:layout_weight="2"
-                        android:background="@drawable/bg_input"
-                        android:hint="@string/host_hint"
-                        android:inputType="text"
-                        android:maxLines="1"
-                        android:paddingLeft="12dp"
-                        android:paddingRight="12dp"
-                        android:textColor="@color/text_primary"
-                        android:textColorHint="@color/text_secondary"
-                        android:textSize="14sp" />
+            <ImageButton
+                android:id="@+id/updateButton"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:contentDescription="检查 APK 更新"
+                android:padding="8dp"
+                android:src="@android:drawable/ic_menu_preferences" />
+        </LinearLayout>
 
-                    <EditText
-                        android:id="@+id/portEdit"
-                        android:layout_width="92dp"
-                        android:layout_height="46dp"
-                        android:layout_marginStart="9dp"
-                        android:background="@drawable/bg_input"
-                        android:hint="@string/port_hint"
-                        android:inputType="number"
-                        android:maxLength="5"
-                        android:maxLines="1"
-                        android:paddingLeft="12dp"
-                        android:paddingRight="12dp"
-                        android:textColor="@color/text_primary"
-                        android:textColorHint="@color/text_secondary"
-                        android:textSize="14sp" />
-                </LinearLayout>
+        <ViewFlipper
+            android:id="@+id/pageFlipper"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+
+            <!-- ===================== 关于 ===================== -->
+            <ScrollView
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clipToPadding="false"
+                android:fillViewport="true"
+                android:scrollbars="vertical">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="11dp"
-                    android:orientation="horizontal">
+                    android:orientation="vertical"
+                    android:paddingLeft="18dp"
+                    android:paddingTop="8dp"
+                    android:paddingRight="18dp"
+                    android:paddingBottom="112dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_card"
+                        android:orientation="vertical"
+                        android:padding="17dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="健康监测终端"
+                            android:textColor="@color/text_primary"
+                            android:textSize="20sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/aboutVersionText"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="5dp"
+                            android:text="版本 --"
+                            android:textColor="@color/primary"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:lineSpacingExtra="4dp"
+                            android:text="面向 STM32 健康采集终端的 Android 控制与显示端。ESP8266 接入手机热点后，可自动扫描并通过应用层握手识别设备，实时显示环境温湿度、心率、血氧、体温和 PPG 波形。"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="13sp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:background="@drawable/bg_card"
+                        android:orientation="vertical"
+                        android:padding="17dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="通信能力"
+                            android:textColor="@color/text_primary"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:lineSpacingExtra="5dp"
+                            android:text="• TCP 客户端直连 ESP8266 Server，默认端口 8080\n• 热点网段自动扫描 + HELLO/JSON 设备识别\n• 二进制帧：AA 55 01 TYPE SEQ LEN CRC16\n• 兼容旧版 hr / spo2 / env_temp / humidity JSON\n• 波形帧 TYPE=0x12，支持 int16 / int32 采样\n• 调试页可查看 HEX、发送文本和 PING 帧"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="12.5sp" />
+                    </LinearLayout>
 
                     <Button
-                        android:id="@+id/connectButton"
-                        android:layout_width="0dp"
+                        android:id="@+id/aboutUpdateButton"
+                        android:layout_width="match_parent"
                         android:layout_height="44dp"
-                        android:layout_weight="1"
-                        android:background="@drawable/bg_button_primary"
-                        android:text="@string/connect_device"
-                        android:textColor="@color/white"
-                        android:textSize="14sp" />
-
-                    <Button
-                        android:id="@+id/disconnectButton"
-                        android:layout_width="0dp"
-                        android:layout_height="44dp"
-                        android:layout_marginStart="10dp"
-                        android:layout_weight="1"
+                        android:layout_marginTop="12dp"
                         android:background="@drawable/bg_button_outline"
-                        android:text="@string/disconnect_device"
+                        android:text="APK 更新服务器设置"
                         android:textColor="@color/primary"
                         android:textSize="14sp" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:lineSpacingExtra="3dp"
+                        android:text="提示：普通 Android 应用无法读取系统热点客户端列表或设备名，因此设备识别在 TCP 应用层完成。iPhone 不能安装 APK。"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12sp" />
                 </LinearLayout>
+            </ScrollView>
+
+            <!-- ===================== 设备参数 ===================== -->
+            <ScrollView
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clipToPadding="false"
+                android:fillViewport="true"
+                android:scrollbars="vertical">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingLeft="18dp"
+                    android:paddingTop="8dp"
+                    android:paddingRight="18dp"
+                    android:paddingBottom="112dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="硬件参数清单"
+                        android:textColor="@color/text_primary"
+                        android:textSize="19sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:lineSpacingExtra="3dp"
+                        android:text="按当前固件配置与器件手册整理；容量、模组后缀和屏幕尺寸等以实物丝印为准。"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12sp" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:background="@drawable/bg_card"
+                        android:orientation="vertical"
+                        android:padding="16dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="01 · STM32 主控"
+                            android:textColor="@color/text_primary"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="9dp"
+                            android:lineSpacingExtra="4dp"
+                            android:text="• 型号：STM32F103CBT6，LQFP48 封装\n• 内核 / 主频：ARM Cortex-M3，72 MHz\n• 时钟链：HSE 8 MHz × PLL9；HCLK 72 MHz，APB1 36 MHz，APB2 72 MHz\n• 存储：128 KB Flash / 20 KB SRAM\n• 片上外设：ADC1、I2C1/I2C2、SPI1、USART1/USART2、RTC、DMA1\n• 调试串口：USART1（PA9/PA10），115200 8N1\n• 模拟通道：PA4 电池分压、PA6 NTC 体温分压\n• 运行时 UID、Flash 大小与运行时间可在设备 SYS/INFO 页查看"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="12.5sp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:background="@drawable/bg_card"
+                        android:orientation="vertical"
+                        android:padding="16dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="02 · ESP8266 通信模组"
+                            android:textColor="@color/text_primary"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="9dp"
+                            android:lineSpacingExtra="4dp"
+                            android:text="• 器件：ESP8266 系列 Wi-Fi 模组，2.4 GHz 802.11 b/g/n\n• 型号 / Flash：以模组丝印和 AT+GMR 固件信息为准\n• 主机接口：USART2（PA2=TX，PA3=RX），115200 8N1\n• 工作模式：STA 终端 + DHCP，AT 固件可保存 AP 凭据\n• TCP Server：监听 8080 端口，CIPMUX=1，配置最多 5 个连接槽位\n• 数据协议：AA 55 二进制帧，同时兼容旧版 JSON 文本行\n• 状态信息：SSID、信道、RSSI 来自 AT+CWJAP? 缓存，不由界面直接发 AT"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="12.5sp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:background="@drawable/bg_card"
+                        android:orientation="vertical"
+                        android:padding="16dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="03 · LCD 显示屏"
+                            android:textColor="@color/text_primary"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="9dp"
+                            android:lineSpacingExtra="4dp"
+                            android:text="• 驱动 IC：ST7789V\n• 物理分辨率：240 × 320；当前旋转 90°，UI 按 320 × 240 横屏设计\n• 像素格式：RGB565（16-bit 色）\n• 通信接口：SPI1（PA5=SCK，PA7=MOSI）\n• 控制引脚：PA1=DC，PA8=RST\n• 数据发送：SPI1_TX 使用 DMA1 通道 3；SPI Mode 0，固件预分频 /2\n• 点阵字体：ASCII 6 × 8；size=2 时放大为 12 × 16\n• CS / 背光：按模组硬件接法处理，工程未配置独立控制 GPIO\n• 屏幕物理尺寸：以实际 LCD 模组规格为准"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="12.5sp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:background="@drawable/bg_card"
+                        android:orientation="vertical"
+                        android:padding="16dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="04 · MAX30102 / MAX30120 心率血氧"
+                            android:textColor="@color/text_primary"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="9dp"
+                            android:lineSpacingExtra="4dp"
+                            android:text="• 当前工程型号：MAX30102，PART_ID 校验值固定为 0x15\n• 若实物丝印为 MAX30120，需要按该型号手册重新核对寄存器与时序\n• 总线：I2C1（PB6=SCL，PB7=SDA），100 kHz\n• 地址：7-bit 0x57（HAL 使用 8-bit 形式 0xAE）\n• 光学通道：红光约 660 nm + 红外约 880 nm\n• ADC 分辨率：18-bit；当前采样率 50 Hz\n• FIFO：32 级深度，每个样本 6 字节（Red 3B + IR 3B）\n• LED 电流：12 mA（0.2 mA/LSB，对应配置约 0x3C）\n• 算法窗口：200 点约 4 s；10 ms 轮询 FIFO，输出 BPM 与 SpO2"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="12.5sp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:background="@drawable/bg_card"
+                        android:orientation="vertical"
+                        android:padding="16dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="05 · AHT20 温湿度"
+                            android:textColor="@color/text_primary"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="9dp"
+                            android:lineSpacingExtra="4dp"
+                            android:text="• 总线：I2C2（PB10=SCL，PB11=SDA），100 kHz\n• 地址：7-bit 0x38（HAL 使用 8-bit 形式 0x70）\n• 数据分辨率：温度 20-bit（约 0.01 ℃），湿度 20-bit（约 0.024 %RH）\n• 测量范围：温度 -40～85 ℃；湿度 0～100 %RH\n• 典型精度：温度 ±0.3 ℃，湿度 ±2 %RH\n• 固件周期：环境任务每 2 s 读取一次，读取过程为阻塞式\n• 上报负载：状态字节 + 温度 ×100（int16）+ 湿度 ×100（uint16），共 5 字节"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="12.5sp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:background="@drawable/bg_card"
+                        android:orientation="vertical"
+                        android:padding="16dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="06 · 18650 锂电池与采样"
+                            android:textColor="@color/text_primary"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="9dp"
+                            android:lineSpacingExtra="4dp"
+                            android:text="• 电芯：单节 18650 锂离子电池（1S）；容量、放电倍率以电芯外皮为准\n• 标称电压：3.7 V；满电电压 4.2 V；固件按 3.2 V 作为空电映射下限\n• 采样引脚：PA4 / ADC1_IN4，12-bit 分辨率，239.5 周期采样时间\n• 分压网络：100 kΩ + 100 kΩ，分压比 2.0，Vbat = 2 × Vadc\n• ADC 标定：固件按实测参考电压 3.40 V 计算 LSB，实际以板级 VDDA 为准\n• 电量显示：3.2～4.2 V 线性映射 0～100%，每 2 s 更新\n• 充电判定：≥4.10 V 进入、低于 4.05 V 退出，50 mV 迟滞并连续确认 2 次\n• 充电检测局限：当前未接 CHRG/STD 状态引脚，仅靠端电压推断；充电管理芯片以实物为准"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="12.5sp" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:lineSpacingExtra="3dp"
+                        android:text="说明：下方“连接参数 / 实时帧统计 / 实时测量参数”来自 App 当前 TCP 连接与数据解析；硬件卡片为静态规格，不代表实时遥测。"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="11.5sp" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:background="@drawable/bg_card"
+                        android:orientation="vertical"
+                        android:padding="16dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="连接参数"
+                            android:textColor="@color/text_primary"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/paramEndpoint"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="9dp"
+                            android:text="当前端点：未连接"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="13sp" />
+
+                        <TextView
+                            android:id="@+id/paramDevice"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="5dp"
+                            android:text="设备标识：等待 HELLO"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="13sp" />
+
+                        <Button
+                            android:id="@+id/gotoConnectionButton"
+                            android:layout_width="match_parent"
+                            android:layout_height="42dp"
+                            android:layout_marginTop="12dp"
+                            android:background="@drawable/bg_button_primary"
+                            android:text="前往从机连接"
+                            android:textColor="@color/white"
+                            android:textSize="14sp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:background="@drawable/bg_card"
+                        android:orientation="vertical"
+                        android:padding="16dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="实时帧统计"
+                            android:textColor="@color/text_primary"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            style="@style/ParamLabel"
+                            android:text="最近帧类型" />
+
+                        <TextView
+                            android:id="@+id/paramFrame"
+                            style="@style/ParamValue"
+                            android:text="尚无数据" />
+
+                        <TextView
+                            style="@style/ParamLabel"
+                            android:text="帧序号" />
+
+                        <TextView
+                            android:id="@+id/paramSeq"
+                            style="@style/ParamValue"
+                            android:text="--" />
+
+                        <TextView
+                            style="@style/ParamLabel"
+                            android:text="有效消息 / 文本行数" />
+
+                        <TextView
+                            android:id="@+id/paramMessages"
+                            style="@style/ParamValue"
+                            android:text="0" />
+
+                        <TextView
+                            style="@style/ParamLabel"
+                            android:text="解析错误" />
+
+                        <TextView
+                            android:id="@+id/paramInvalid"
+                            style="@style/ParamValue"
+                            android:text="0" />
+
+                        <TextView
+                            style="@style/ParamLabel"
+                            android:text="波形统计" />
+
+                        <TextView
+                            android:id="@+id/paramWave"
+                            style="@style/ParamValue"
+                            android:text="尚未收到波形帧" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:background="@drawable/bg_card"
+                        android:orientation="vertical"
+                        android:padding="16dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="实时测量参数"
+                            android:textColor="@color/text_primary"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            style="@style/ParamLabel"
+                            android:text="心率" />
+
+                        <TextView
+                            android:id="@+id/paramHr"
+                            style="@style/ParamValue"
+                            android:text="-- BPM" />
+
+                        <TextView
+                            style="@style/ParamLabel"
+                            android:text="血氧" />
+
+                        <TextView
+                            android:id="@+id/paramSpo2"
+                            style="@style/ParamValue"
+                            android:text="-- %" />
+
+                        <TextView
+                            style="@style/ParamLabel"
+                            android:text="人体体温" />
+
+                        <TextView
+                            android:id="@+id/paramBodyTemp"
+                            style="@style/ParamValue"
+                            android:text="-- ℃" />
+
+                        <TextView
+                            style="@style/ParamLabel"
+                            android:text="环境温度 / 湿度" />
+
+                        <TextView
+                            android:id="@+id/paramEnv"
+                            style="@style/ParamValue"
+                            android:text="-- ℃ / -- %RH" />
+
+                        <TextView
+                            style="@style/ParamLabel"
+                            android:text="传感器状态" />
+
+                        <TextView
+                            android:id="@+id/paramSensorState"
+                            style="@style/ParamValue"
+                            android:text="等待数据" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:background="@drawable/bg_card"
+                        android:orientation="vertical"
+                        android:padding="16dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="数据比例尺"
+                            android:textColor="@color/text_primary"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:lineSpacingExtra="5dp"
+                            android:text="温度、体温：int16 × 0.01 ℃\n湿度、血氧、心率：uint16 × 0.01（心率也可直接用 BPM）\nENV 帧：TYPE=0x10，固定 5 字节负载\nVITALS 帧：TYPE=0x11，固定 7 字节负载\nWAVE 帧：TYPE=0x12，通道 + 格式 + 采样率 + 采样数组"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="12.5sp" />
+                    </LinearLayout>
+                </LinearLayout>
+            </ScrollView>
+
+            <!-- ===================== 健康监测 ===================== -->
+            <ScrollView
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clipToPadding="false"
+                android:fillViewport="true"
+                android:scrollbars="vertical">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingLeft="18dp"
+                    android:paddingTop="8dp"
+                    android:paddingRight="18dp"
+                    android:paddingBottom="112dp">
+
+                    <TextView
+                        android:id="@+id/healthLinkText"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_card_highlight"
+                        android:padding="12dp"
+                        android:text="等待连接从机设备…"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12.5sp" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:orientation="horizontal">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="122dp"
+                            android:layout_marginEnd="6dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_card"
+                            android:orientation="vertical"
+                            android:padding="13dp">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="心率"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="12sp" />
+
+                            <TextView
+                                android:id="@+id/heartValue"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="7dp"
+                                android:includeFontPadding="false"
+                                android:text="@string/no_value"
+                                android:textColor="@color/primary"
+                                android:textSize="30sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:text="BPM"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="11sp" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="122dp"
+                            android:layout_marginStart="6dp"
+                            android:layout_marginEnd="6dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_card"
+                            android:orientation="vertical"
+                            android:padding="13dp">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="血氧"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="12sp" />
+
+                            <TextView
+                                android:id="@+id/oxygenValue"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="7dp"
+                                android:includeFontPadding="false"
+                                android:text="@string/no_value"
+                                android:textColor="@color/primary"
+                                android:textSize="30sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:text="%SpO₂"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="11sp" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="122dp"
+                            android:layout_marginStart="6dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_card"
+                            android:orientation="vertical"
+                            android:padding="13dp">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="体温"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="12sp" />
+
+                            <TextView
+                                android:id="@+id/bodyTempValue"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="7dp"
+                                android:includeFontPadding="false"
+                                android:text="@string/no_value"
+                                android:textColor="@color/primary"
+                                android:textSize="27sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:text="℃ 人体"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="11sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:orientation="horizontal">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="112dp"
+                            android:layout_marginEnd="6dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_card"
+                            android:orientation="vertical"
+                            android:padding="14dp">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="环境温度"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="12sp" />
+
+                            <TextView
+                                android:id="@+id/tempValue"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="8dp"
+                                android:includeFontPadding="false"
+                                android:text="@string/no_value"
+                                android:textColor="@color/primary"
+                                android:textSize="31sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:text="℃"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="11sp" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="112dp"
+                            android:layout_marginStart="6dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_card"
+                            android:orientation="vertical"
+                            android:padding="14dp">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="环境湿度"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="12sp" />
+
+                            <TextView
+                                android:id="@+id/humidityValue"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="8dp"
+                                android:includeFontPadding="false"
+                                android:text="@string/no_value"
+                                android:textColor="@color/primary"
+                                android:textSize="31sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:text="%RH"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="11sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:background="@drawable/bg_waveform_card"
+                        android:orientation="vertical"
+                        android:padding="10dp">
+
+                        <com.stm32.health.WaveformView
+                            android:id="@+id/waveView"
+                            android:layout_width="match_parent"
+                            android:layout_height="190dp" />
+
+                        <TextView
+                            android:id="@+id/waveMetaText"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:paddingLeft="5dp"
+                            android:paddingRight="5dp"
+                            android:paddingBottom="3dp"
+                            android:text="波形窗口 240 点 · 等待 TYPE=0x12"
+                            android:textColor="#8FB2BD"
+                            android:textSize="11sp" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/validityText"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="13dp"
+                        android:text="@string/waiting_data"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="13sp" />
+
+                    <TextView
+                        android:id="@+id/updateText"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="5dp"
+                        android:text="@string/last_update_none"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12sp" />
+                </LinearLayout>
+            </ScrollView>
+
+            <!-- ===================== 从机连接 ===================== -->
+            <ScrollView
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clipToPadding="false"
+                android:fillViewport="true"
+                android:scrollbars="vertical">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingLeft="18dp"
+                    android:paddingTop="8dp"
+                    android:paddingRight="18dp"
+                    android:paddingBottom="112dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_card"
+                        android:orientation="vertical"
+                        android:padding="15dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="ESP8266 / 从机链路"
+                            android:textColor="@color/text_primary"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="11dp"
+                            android:orientation="horizontal">
+
+                            <EditText
+                                android:id="@+id/hostEdit"
+                                android:layout_width="0dp"
+                                android:layout_height="46dp"
+                                android:layout_weight="2"
+                                android:background="@drawable/bg_input"
+                                android:hint="@string/host_hint"
+                                android:inputType="text"
+                                android:maxLines="1"
+                                android:paddingLeft="12dp"
+                                android:paddingRight="12dp"
+                                android:textColor="@color/text_primary"
+                                android:textColorHint="@color/text_secondary"
+                                android:textSize="14sp" />
+
+                            <EditText
+                                android:id="@+id/portEdit"
+                                android:layout_width="92dp"
+                                android:layout_height="46dp"
+                                android:layout_marginStart="9dp"
+                                android:background="@drawable/bg_input"
+                                android:hint="@string/port_hint"
+                                android:inputType="number"
+                                android:maxLength="5"
+                                android:maxLines="1"
+                                android:paddingLeft="12dp"
+                                android:paddingRight="12dp"
+                                android:textColor="@color/text_primary"
+                                android:textColorHint="@color/text_secondary"
+                                android:textSize="14sp" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:orientation="horizontal">
+
+                            <Button
+                                android:id="@+id/connectButton"
+                                android:layout_width="0dp"
+                                android:layout_height="44dp"
+                                android:layout_weight="1"
+                                android:background="@drawable/bg_button_primary"
+                                android:text="@string/connect_device"
+                                android:textColor="@color/white"
+                                android:textSize="14sp" />
+
+                            <Button
+                                android:id="@+id/disconnectButton"
+                                android:layout_width="0dp"
+                                android:layout_height="44dp"
+                                android:layout_marginStart="10dp"
+                                android:layout_weight="1"
+                                android:background="@drawable/bg_button_outline"
+                                android:text="@string/disconnect_device"
+                                android:textColor="@color/primary"
+                                android:textSize="14sp" />
+                        </LinearLayout>
+
+                        <Button
+                            android:id="@+id/autoButton"
+                            android:layout_width="match_parent"
+                            android:layout_height="42dp"
+                            android:layout_marginTop="10dp"
+                            android:background="@drawable/bg_button_outline"
+                            android:text="@string/auto_connect_device"
+                            android:textColor="@color/primary"
+                            android:textSize="14sp" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="7dp"
+                            android:lineSpacingExtra="2dp"
+                            android:text="@string/auto_discovery_hint"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="11.5sp" />
+
+                        <TextView
+                            android:id="@+id/statusText"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="9dp"
+                            android:text="@string/status_disconnected"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="13sp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:background="@drawable/bg_card"
+                        android:orientation="vertical"
+                        android:padding="15dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="设备时间同步"
+                            android:textColor="@color/text_primary"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="7dp"
+                            android:lineSpacingExtra="3dp"
+                            android:text="选择城市时区后，把手机当前时刻通过 COMMAND 0x20 / SET_TIME 写入 STM32 RTC。纽约、伦敦等地区会按手机系统时区规则自动处理夏令时；设备首次联网后也会自动校准为北京时间一次。"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="11.5sp" />
+
+                        <Spinner
+                            android:id="@+id/timeZoneSpinner"
+                            android:layout_width="match_parent"
+                            android:layout_height="46dp"
+                            android:layout_marginTop="12dp"
+                            android:background="@drawable/bg_input"
+                            android:paddingLeft="10dp"
+                            android:paddingRight="10dp" />
+
+                        <Button
+                            android:id="@+id/timeSyncButton"
+                            android:layout_width="match_parent"
+                            android:layout_height="44dp"
+                            android:layout_marginTop="10dp"
+                            android:background="@drawable/bg_button_primary"
+                            android:enabled="false"
+                            android:text="同步所选城市时间到设备"
+                            android:textColor="@color/white"
+                            android:textSize="13.5sp" />
+
+                        <TextView
+                            android:id="@+id/timeSyncStatus"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:lineSpacingExtra="3dp"
+                            android:text="TCP 连接后可下发时间。"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:background="@drawable/bg_card"
+                        android:orientation="vertical"
+                        android:padding="15dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="WiFi 配网"
+                            android:textColor="@color/text_primary"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="7dp"
+                            android:lineSpacingExtra="3dp"
+                            android:text="设备配网热点：HM-SETUP，密码：12345678，网关 192.168.4.1:8080。把现场 WiFi 或手机热点的名称、密码通过当前 TCP 连接发给 STM32，再由 STM32 控制 ESP8266 执行 AT+CWJAP。首次配置且设备未联网时，设备会在重试后自动开放 AP；也可串口执行 esp8266 provision。手机连接 HM-SETUP 后，将上方 IP 改为 192.168.4.1 并连接。"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="11.5sp" />
+
+                        <TextView
+                            style="@style/ParamLabel"
+                            android:layout_marginTop="12dp"
+                            android:text="WiFi 名称（SSID）" />
+
+                        <EditText
+                            android:id="@+id/wifiSsidEdit"
+                            android:layout_width="match_parent"
+                            android:layout_height="46dp"
+                            android:layout_marginTop="4dp"
+                            android:background="@drawable/bg_input"
+                            android:hint="例如 MyPhone-Hotspot"
+                            android:inputType="text"
+                            android:maxLength="64"
+                            android:maxLines="1"
+                            android:paddingLeft="12dp"
+                            android:paddingRight="12dp"
+                            android:textColor="@color/text_primary"
+                            android:textColorHint="@color/text_secondary"
+                            android:textSize="14sp" />
+
+                        <TextView
+                            style="@style/ParamLabel"
+                            android:text="WiFi 密码（开放网络留空）" />
+
+                        <EditText
+                            android:id="@+id/wifiPasswordEdit"
+                            android:layout_width="match_parent"
+                            android:layout_height="46dp"
+                            android:layout_marginTop="4dp"
+                            android:background="@drawable/bg_input"
+                            android:hint="WPA/WPA2 至少 8 位"
+                            android:inputType="textPassword"
+                            android:maxLength="63"
+                            android:maxLines="1"
+                            android:paddingLeft="12dp"
+                            android:paddingRight="12dp"
+                            android:textColor="@color/text_primary"
+                            android:textColorHint="@color/text_secondary"
+                            android:textSize="14sp" />
+
+                        <CheckBox
+                            android:id="@+id/wifiShowPasswordCheck"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:text="显示密码"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="12sp" />
+
+                        <Button
+                            android:id="@+id/wifiProvisionButton"
+                            android:layout_width="match_parent"
+                            android:layout_height="44dp"
+                            android:layout_marginTop="6dp"
+                            android:background="@drawable/bg_button_primary"
+                            android:enabled="false"
+                            android:text="发送 WiFi 凭据到设备"
+                            android:textColor="@color/white"
+                            android:textSize="14sp" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:orientation="horizontal">
+
+                            <Button
+                                android:id="@+id/wifiGatewayButton"
+                                android:layout_width="0dp"
+                                android:layout_height="42dp"
+                                android:layout_weight="1"
+                                android:background="@drawable/bg_button_outline"
+                                android:text="填入配网网关"
+                                android:textColor="@color/primary"
+                                android:textSize="12.5sp" />
+
+                            <Button
+                                android:id="@+id/wifiSystemSettingsButton"
+                                android:layout_width="0dp"
+                                android:layout_height="42dp"
+                                android:layout_marginStart="10dp"
+                                android:layout_weight="1"
+                                android:background="@drawable/bg_button_outline"
+                                android:text="打开系统 WiFi 设置"
+                                android:textColor="@color/primary"
+                                android:textSize="12.5sp" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/wifiProvisionStatus"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:lineSpacingExtra="3dp"
+                            android:text="尚未发送 WiFi 凭据。发送前请确认上方 TCP 已连接到设备。"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="12.5sp" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:lineSpacingExtra="3dp"
+                            android:text="手机热点注意：多数 Android 手机连接 ESP 配网热点时不能同时开启自身热点。发送成功后，请离开设备热点并打开手机热点，ESP8266 会自动加入；随后回到“监测”页使用自动发现。设备端需支持二进制配网帧 TYPE=0x21，并通过 ACK 或 TYPE=0x22 返回结果。"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="11sp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:background="@drawable/bg_card"
+                        android:orientation="vertical"
+                        android:padding="13dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="收发记录 / 协议解码"
+                                android:textColor="@color/text_primary"
+                                android:textSize="15sp"
+                                android:textStyle="bold" />
+
+                            <Button
+                                android:id="@+id/clearLogButton"
+                                android:layout_width="wrap_content"
+                                android:layout_height="36dp"
+                                android:background="?android:attr/selectableItemBackground"
+                                android:minWidth="0dp"
+                                android:paddingLeft="10dp"
+                                android:paddingRight="10dp"
+                                android:text="清空"
+                                android:textColor="@color/primary"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+
+                        <ScrollView
+                            android:id="@+id/logScroll"
+                            android:layout_width="match_parent"
+                            android:layout_height="270dp"
+                            android:layout_marginTop="8dp"
+                            android:background="@drawable/bg_waveform_card"
+                            android:fillViewport="true"
+                            android:scrollbars="vertical">
+
+                            <TextView
+                                android:id="@+id/logText"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="monospace"
+                                android:lineSpacingExtra="2dp"
+                                android:padding="10dp"
+                                android:text="@string/debug_log_empty"
+                                android:textColor="#CFE4E8"
+                                android:textSize="11sp" />
+                        </ScrollView>
+
+                        <EditText
+                            android:id="@+id/sendEdit"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="9dp"
+                            android:background="@drawable/bg_input"
+                            android:hint="@string/debug_send_hint"
+                            android:inputType="textMultiLine|textNoSuggestions"
+                            android:maxLines="3"
+                            android:minHeight="46dp"
+                            android:paddingLeft="11dp"
+                            android:paddingTop="10dp"
+                            android:paddingRight="11dp"
+                            android:paddingBottom="10dp"
+                            android:textColor="@color/text_primary"
+                            android:textColorHint="@color/text_secondary"
+                            android:textSize="13sp" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="9dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <CheckBox
+                                android:id="@+id/appendNewlineCheck"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:checked="true"
+                                android:text="@string/debug_append_lf"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="12sp" />
+
+                            <Button
+                                android:id="@+id/pingButton"
+                                android:layout_width="wrap_content"
+                                android:layout_height="40dp"
+                                android:background="@drawable/bg_button_outline"
+                                android:minWidth="0dp"
+                                android:paddingLeft="12dp"
+                                android:paddingRight="12dp"
+                                android:text="@string/debug_quick_ping"
+                                android:textColor="@color/primary"
+                                android:textSize="12sp" />
+
+                            <Button
+                                android:id="@+id/sendButton"
+                                android:layout_width="76dp"
+                                android:layout_height="42dp"
+                                android:layout_marginStart="8dp"
+                                android:background="@drawable/bg_button_primary"
+                                android:text="@string/debug_send"
+                                android:textColor="@color/white"
+                                android:textSize="13sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </LinearLayout>
+            </ScrollView>
+        </ViewFlipper>
+    </LinearLayout>
+
+    <!-- ===================== 液态玻璃 Dock ===================== -->
+    <FrameLayout
+        android:id="@+id/bottomDock"
+        android:layout_width="match_parent"
+        android:layout_height="72dp"
+        android:layout_gravity="bottom"
+        android:layout_marginStart="16dp"
+        android:layout_marginEnd="16dp"
+        android:layout_marginBottom="10dp"
+        android:background="@drawable/bg_glass_dock"
+        android:elevation="10dp">
+
+        <View
+            android:id="@+id/dockIndicator"
+            android:layout_width="72dp"
+            android:layout_height="52dp"
+            android:layout_gravity="center_vertical|start"
+            android:layout_marginStart="6dp"
+            android:background="@drawable/bg_dock_indicator" />
+
+        <LinearLayout
+            android:id="@+id/dockItems"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:id="@+id/tabHealth"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="vertical">
+
+                <ImageView
+                    android:layout_width="23dp"
+                    android:layout_height="23dp"
+                    android:src="@drawable/ic_tab_health" />
 
                 <TextView
-                    android:id="@+id/statusText"
-                    android:layout_width="match_parent"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="11dp"
-                    android:text="@string/status_disconnected"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="13sp" />
+                    android:layout_marginTop="2dp"
+                    android:text="监测"
+                    android:textColor="@color/dock_text_color"
+                    android:textSize="10.5sp" />
             </LinearLayout>
 
             <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:orientation="horizontal">
+                android:id="@+id/tabConnection"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="vertical">
 
-                <LinearLayout
-                    android:layout_width="0dp"
+                <ImageView
+                    android:layout_width="23dp"
+                    android:layout_height="23dp"
+                    android:src="@drawable/ic_tab_link" />
+
+                <TextView
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginEnd="6dp"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_card"
-                    android:minHeight="124dp"
-                    android:orientation="vertical"
-                    android:padding="15dp">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/heart_rate"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="13sp" />
-
-                    <TextView
-                        android:id="@+id/heartValue"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="9dp"
-                        android:includeFontPadding="false"
-                        android:text="@string/no_value"
-                        android:textColor="@color/primary"
-                        android:textSize="34sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="5dp"
-                        android:text="@string/unit_bpm"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="12sp" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_card"
-                    android:minHeight="124dp"
-                    android:orientation="vertical"
-                    android:padding="15dp">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/blood_oxygen"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="13sp" />
-
-                    <TextView
-                        android:id="@+id/oxygenValue"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="9dp"
-                        android:includeFontPadding="false"
-                        android:text="@string/no_value"
-                        android:textColor="@color/primary"
-                        android:textSize="34sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="5dp"
-                        android:text="@string/unit_percent"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="12sp" />
-                </LinearLayout>
+                    android:layout_marginTop="2dp"
+                    android:text="连接"
+                    android:textColor="@color/dock_text_color"
+                    android:textSize="10.5sp" />
             </LinearLayout>
 
             <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:orientation="horizontal">
+                android:id="@+id/tabParams"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="vertical">
 
-                <LinearLayout
-                    android:layout_width="0dp"
+                <ImageView
+                    android:layout_width="23dp"
+                    android:layout_height="23dp"
+                    android:src="@drawable/ic_tab_params" />
+
+                <TextView
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginEnd="6dp"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_card"
-                    android:minHeight="124dp"
-                    android:orientation="vertical"
-                    android:padding="15dp">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/environment_temperature"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="13sp" />
-
-                    <TextView
-                        android:id="@+id/tempValue"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="9dp"
-                        android:includeFontPadding="false"
-                        android:text="@string/no_value"
-                        android:textColor="@color/primary"
-                        android:textSize="34sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="5dp"
-                        android:text="@string/unit_celsius"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="12sp" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_card"
-                    android:minHeight="124dp"
-                    android:orientation="vertical"
-                    android:padding="15dp">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/environment_humidity"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="13sp" />
-
-                    <TextView
-                        android:id="@+id/humidityValue"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="9dp"
-                        android:includeFontPadding="false"
-                        android:text="@string/no_value"
-                        android:textColor="@color/primary"
-                        android:textSize="34sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="5dp"
-                        android:text="@string/unit_percent"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="12sp" />
-                </LinearLayout>
+                    android:layout_marginTop="2dp"
+                    android:text="参数"
+                    android:textColor="@color/dock_text_color"
+                    android:textSize="10.5sp" />
             </LinearLayout>
 
-            <TextView
-                android:id="@+id/validityText"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="15dp"
-                android:text="@string/waiting_data"
-                android:textColor="@color/text_secondary"
-                android:textSize="13sp" />
+            <LinearLayout
+                android:id="@+id/tabAbout"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="vertical">
 
-            <TextView
-                android:id="@+id/updateText"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="5dp"
-                android:text="@string/last_update_none"
-                android:textColor="@color/text_secondary"
-                android:textSize="12sp" />
+                <ImageView
+                    android:layout_width="23dp"
+                    android:layout_height="23dp"
+                    android:src="@drawable/ic_tab_info" />
 
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:layout_marginTop="15dp"
-                android:background="@color/divider" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="13dp"
-                android:lineSpacingExtra="3dp"
-                android:text="@string/protocol_hint"
-                android:textColor="@color/text_secondary"
-                android:textSize="12sp" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="关于"
+                    android:textColor="@color/dock_text_color"
+                    android:textSize="10.5sp" />
+            </LinearLayout>
         </LinearLayout>
-    </ScrollView>
+    </FrameLayout>
 </FrameLayout>

@@ -52,6 +52,10 @@ void LCD_DrawVLine(uint16_t x, uint16_t y, uint16_t len, uint16_t color);  /**< 
 void LCD_DrawRect(uint16_t x, uint16_t y, uint16_t w, uint16_t h, uint16_t color);      /**< 空心矩形边框 */
 void LCD_DrawFillRect(uint16_t x, uint16_t y, uint16_t w, uint16_t h, uint16_t color);  /**< 实心矩形 (带边界裁剪) */
 
+/* 全局裁剪窗: 设置后所有图元/文字仅落在矩形内; 传 w=0/h=0 可暂时禁止绘制 */
+void LCD_SetClipRect(uint16_t x, uint16_t y, uint16_t w, uint16_t h);
+void LCD_ResetClip(void);   /**< 恢复为整屏裁剪 */
+
 /* 文字输出 (字体 6x8, 支持 size 倍整数放大) */
 void LCD_WriteChar(uint16_t x, uint16_t y, char ch, uint16_t fg, uint16_t bg, uint8_t size);
 void LCD_WriteCharExt(int16_t x, int16_t y, char ch, uint16_t fg, uint16_t bg, uint8_t size);

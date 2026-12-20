@@ -8,6 +8,8 @@
     <string name="port_label">端口</string>
     <string name="port_hint">8080</string>
     <string name="connect_device">连接设备</string>
+    <string name="auto_connect_device">热点自动发现并连接</string>
+    <string name="auto_discovery_hint">先打开手机热点并等待 ESP8266 加入；App 会扫描当前热点网段，通过协议帧或健康 JSON 确认设备，无需手动查看 ESP8266 的 IP。</string>
     <string name="disconnect_device">断开连接</string>
     <string name="cancel_connection">取消连接</string>
     <string name="reconnect_device">重新连接</string>
@@ -25,13 +27,15 @@
     <string name="unit_percent">%</string>
     <string name="unit_celsius">℃</string>
     <string name="no_value">--</string>
-    <string name="waiting_data">等待设备发送数据…</string>
-    <string name="measurement_valid">数据有效，正在持续接收</string>
+    <string name="waiting_data">等待设备发送温湿度数据…</string>
+    <string name="measurement_valid">心率 / 血氧数据有效，正在持续接收</string>
+    <string name="environment_valid">AHT20 温湿度数据有效，正在持续接收</string>
     <string name="measurement_invalid">当前无有效心率 / 血氧测量值</string>
-    <string name="invalid_data">收到无法解析的数据，请检查 JSON 格式</string>
+    <string name="environment_invalid">AHT20 数据无效或传感器未就绪</string>
+    <string name="invalid_data">收到无法识别的数据：二进制 CRC 错误或非约定 JSON 文本</string>
     <string name="last_update_none">最后更新：--</string>
     <string name="last_update_format">最后更新：%1$s</string>
-    <string name="protocol_hint">数据协议：每行一条 JSON，支持 hr、spo2、env_temp、humidity、valid 字段。</string>
+    <string name="protocol_hint">二进制帧：AA 55 01 TYPE SEQ LEN(小端) PAYLOAD CRC16(小端)。温湿度帧 TYPE=0x10，负载为状态字节、温度×100 的 int16、湿度×100 的 uint16；同时兼容旧版 JSON 行。</string>
 
     <string name="debug_open">调试界面</string>
     <string name="debug_title">网络调试</string>
@@ -42,8 +46,8 @@
     <string name="debug_send">发送</string>
     <string name="debug_send_hint">输入文本或 JSON，例如：{\"cmd\":\"status\"}</string>
     <string name="debug_append_lf">追加 LF 换行</string>
-    <string name="debug_quick_ping">发送测试 ping</string>
-    <string name="debug_hint">设备收到一行数据后，会在串口打印并立即回一帧完整健康 JSON。这里显示的是 TCP 应用数据，不是 STM32 Shell/AT 指令。</string>
+    <string name="debug_quick_ping">发送 PING 帧</string>
+    <string name="debug_hint">文本框按 UTF-8 文本发送；PING 按钮发送约定的二进制 0x02 帧。这里显示 TCP 应用数据，不是 STM32 Shell/AT 指令。</string>
     <string name="debug_not_connected">请先连接 ESP8266</string>
     <string name="debug_send_failed">发送失败，请确认连接仍然有效</string>
     <string name="debug_log_empty">暂无收发记录。连接设备后，这里会显示连接状态、下发内容和设备上报的 JSON。</string>

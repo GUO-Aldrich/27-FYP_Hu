@@ -4,14 +4,15 @@
  *
  * 界面分区 (320x240, Rotation=1):
  *   ┌─────────────────────────────────────────────┐
- *   │ 12:34:56        2026-12-17          [====]88%│  顶栏
- *   ├───────────┬───────────┬─────────────────────┤
- *   │    HR     │   SpO2    │      BODY           │  第一行: 心率 / 血氧 / 体温
- *   ├───────────┴───────────┴─────────────────────┤
- *   │            PPG WAVE (IR)  4s                │  中间: PPG 曲线
- *   ├───────────────────────┬─────────────────────┤
- *   │  ENV  T25.6C H48.5%   │  BODY TEMP REC      │  底部: 环境温湿度 / 体温趋势
- *   └───────────────────────┴─────────────────────┘
+ *   │ HEALTH/DASH          WIFI [bat] 1/4          │ 18px HUD 顶栏
+ *   ├──────────┬──────────┬───────────────────────┤
+ *   │  HR      │  OXYGEN  │ BODY                  │ 三张体征卡
+ *   ├──────────┴──────────┴───────────────────────┤
+ *   │ PPG WAVE IR  50HZ 4S 200PT   LIVE/NO FINGER │ 波形主轨 + 采样/接触状态
+ *   ├──────────────┬──────────────────────────────┤
+ *   │ INDOOR ENV   │ ALARM OUTPUT: RED/YEL/BEEP    │ 环境 + 横向报警芯片
+ *   └──────────────┴──────────────────────────────┘
+ *   A DASH / B CLK / C WIFI 与 1/4 页点位于 220px 底栏。
  *
  * 本层只负责"画", 不采样; 数据由 dash_manager.c 推送.
  * 所有文本绘制走"缓存比较 + 定宽字段重绘", 内容不变不刷屏, 无残影.
@@ -26,22 +27,21 @@
 
 /* 波形窗口采样点数: 与主循环 MAX30102 窗口一致 (50Hz * 4s) */
 #define DASH_WAVE_SAMPLES   200U
-/* 体温记录点数: 每 10s 记一条, 24 点 = 最近 4 分钟 */
-#define DASH_REC_POINTS     24U
 
-/* ---- 配色 (RGB565) ---- */
-#define DASH_COL_BG         0x0884   /* 深蓝底 */
-#define DASH_COL_CARD       0x1107   /* 卡片底 */
-#define DASH_COL_BORDER     0x2A4E   /* 卡片描边 */
-#define DASH_COL_LABEL      0x8D39   /* 标签 / 单位灰蓝 */
-#define DASH_COL_PLOT_BG    0x0041   /* 曲线区底 */
-#define DASH_COL_GRID       0x1948   /* 网格线 */
-#define DASH_COL_HR         0xFA49   /* 心率 红 */
-#define DASH_COL_SPO2       0x269D   /* 血氧 青 */
-#define DASH_COL_BODY       0xFD84   /* 体温 琥珀 */
-#define DASH_COL_ENV        0x3693   /* 环境 绿 */
-#define DASH_COL_TREND      0xFD84   /* 体温趋势 琥珀 */
-#define DASH_COL_WIFI_OK    DASH_COL_SPO2
+/* ---- 配色 (与 CLK/ESP/SYS 共用深空 HUD 底色, 体征色做功能分区) ---- */
+#define DASH_COL_BG         0x08C4U  /* #081B24 深空蓝底 */
+#define DASH_COL_CARD       0x0926U  /* #0C2630 卡片底 */
+#define DASH_COL_INNER      0x00A3U  /* #07151B 波形/芯片内嵌底 */
+#define DASH_COL_BORDER     0x1A0AU  /* #1C4250 卡片描边/分隔线 */
+#define DASH_COL_LABEL      0x7CF5U  /* #7F9FAB 标签 / 单位灰蓝 */
+#define DASH_COL_WHITE      0xEFDFU  /* #E8FBFF 主文字 */
+#define DASH_COL_PLOT_BG    DASH_COL_INNER
+#define DASH_COL_GRID       DASH_COL_BORDER
+#define DASH_COL_HR         0xFA6FU  /* #FF4D7D 心率/页面主强调 */
+#define DASH_COL_SPO2       0x273FU  /* #27E6FF 血氧/波形青 */
+#define DASH_COL_BODY       0xFE07U  /* #FFC23B 体温琥珀 */
+#define DASH_COL_ENV        0x47F1U  /* #45FF8A 环境绿 */
+#define DASH_COL_WIFI_OK    DASH_COL_ENV
 #define DASH_COL_WIFI_WAIT  DASH_COL_BODY
 
 /* WiFi 状态 (与 esp8266 层的 ESP_WiFiState_t 取值保持一致) */
@@ -65,12 +65,6 @@ typedef struct {
 
 /** @brief 清屏并绘制静态框架 (卡片 / 标签 / 单位 / 网格), 上电调用一次 */
 void Dashboard_Init(void);
-
-/** @brief 顶栏时间 HH:MM:SS (秒变化时重绘) */
-void Dashboard_DrawTime(uint8_t hour, uint8_t minute, uint8_t second);
-
-/** @brief 顶栏日期 YYYY-MM-DD (日期变化时重绘) */
-void Dashboard_DrawDate(uint8_t year, uint8_t month, uint8_t day);
 
 /** @brief 右上角 WiFi 状态文本 (仪表盘顶栏坐标, 内部做状态缓存) */
 void Dashboard_DrawWifi(uint8_t state);
@@ -104,12 +98,6 @@ void Dashboard_DrawBodyTemp(float temp, bool valid);
 void Dashboard_DrawEnv(float temp, float humidity);
 
 /**
- * @brief  绘制 PPG 波形
- * @param  buf  按时间先后排列的 IR 采样值
- * @param  len  样本数 (<= DASH_WAVE_SAMPLES)
- * @note   x 轴固定按 DASH_WAVE_SAMPLES 等分, 样本不足时从左向右生长, 满窗后整屏滚动
- */
-/**
  * @brief  开始一次波形扫描: 清空绘图区并把纵轴量程定为 ±ac_full_scale
  * @param  ac_full_scale 半量程 (IR 交流分量, 单位 LSB), 由上层按峰值自适应给出
  * @note   只在扫描开始/量程变化时调用 (会清屏); 之后用 Dashboard_WaveAppend 增量补点
@@ -130,10 +118,12 @@ void Dashboard_WaveAppend(const int16_t *buf, uint16_t len);
 void Dashboard_WaveFlat(void);
 
 /**
- * @brief  绘制人体体温记录趋势
- * @param  hist   按时间先后排列的体温记录
- * @param  count  记录条数 (<= DASH_REC_POINTS)
+ * @brief  绘制报警输出状态卡 (右下卡片)
+ * @param  red_on     红灯当前亮灭 (读自 LED_RED 引脚)
+ * @param  yellow_on  黄灯当前亮灭 (读自 LED_YELLOW 引脚)
+ * @param  beep_on    蜂鸣器当前鸣叫状态 (读自 BEEP 引脚)
+ * @note   内部带状态缓存, 只有状态变化才重绘
  */
-void Dashboard_DrawTempTrend(const float *hist, uint8_t count);
+void Dashboard_DrawAlarmStatus(bool red_on, bool yellow_on, bool beep_on);
 
 #endif /* __DASHBOARD_H */

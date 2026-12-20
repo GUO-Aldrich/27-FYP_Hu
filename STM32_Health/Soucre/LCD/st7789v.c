@@ -32,8 +32,14 @@ extern const unsigned char font6x8[];   /**< 6x8 ASCII 点阵, 每字符 6 字�
 static uint16_t lcd_width;
 static uint16_t lcd_height;
 
-/* DMA 单行像素缓冲 (最大 512 像素 = 1024 字节, 覆盖横屏 320 宽) */
-static uint8_t  lcd_linebuf[1024];
+/* 全局裁剪窗 (含端点), 默认等于整屏; 页面切换扫描动画按水平条带收窄它 */
+static int16_t clip_x1;
+static int16_t clip_y1;
+static int16_t clip_x2;
+static int16_t clip_y2;
+
+/* DMA 单行像素缓冲: 横屏最大 320 像素 × RGB565 = 640 字节 */
+static uint8_t  lcd_linebuf[320U * 2U];
 
 /* DMA 事务状态: 剩余行数 / 忙标志 / 每行字节数 (ISR 与主循环共享) */
 static volatile uint16_t dma_rows_left;
@@ -81,6 +87,15 @@ static inline void LCD_SetAddrWindow(uint16_t x1, uint16_t y1, uint16_t x2, uint
     LCD_WriteCmd(0x2C);
 }
 
+/** @brief 把全局裁剪窗恢复为当前旋转方向下的整屏 */
+static void LCD_ClipResetInternal(void)
+{
+    clip_x1 = 0;
+    clip_y1 = 0;
+    clip_x2 = (int16_t)lcd_width - 1;
+    clip_y2 = (int16_t)lcd_height - 1;
+}
+
 /* ========================== DMA 行发送 ========================== */
 
 /**
@@ -126,7 +141,21 @@ void HAL_SPI_TxCpltCallback(SPI_HandleTypeDef *hspi)
  */
 static void LCD_FillArea_DMA(uint16_t x, uint16_t y, uint16_t w, uint16_t h, uint16_t color)
 {
+    int32_t x2 = (int32_t)x + (int32_t)w - 1;
+    int32_t y2 = (int32_t)y + (int32_t)h - 1;
+
     if (w == 0 || h == 0) return;
+
+    /* 与全局裁剪窗求交; 页面扫描切换时只有当前水平条带真正落屏 */
+    if ((int32_t)x < clip_x1) x = (uint16_t)clip_x1;
+    if ((int32_t)y < clip_y1) y = (uint16_t)clip_y1;
+    if (x2 > clip_x2) x2 = clip_x2;
+    if (y2 > clip_y2) y2 = clip_y2;
+
+    if ((int32_t)x > x2 || (int32_t)y > y2) return;
+
+    w = (uint16_t)(x2 - (int32_t)x + 1);
+    h = (uint16_t)(y2 - (int32_t)y + 1);
 
     uint32_t row_bytes = (uint32_t)w * 2;
     if (row_bytes > sizeof(lcd_linebuf)) return;   /* 防御: 超出单行缓冲则不画 */
@@ -165,6 +194,7 @@ void LCD_SetRotation(uint8_t rot)
     case 2:  madctl = 0xC0; lcd_width = ST7789V_WIDTH;  lcd_height = ST7789V_HEIGHT; break;
     default: madctl = 0xA0; lcd_width = ST7789V_HEIGHT; lcd_height = ST7789V_WIDTH;  break;
     }
+    LCD_ClipResetInternal();
     LCD_WriteCmd(0x36);
     LCD_WriteData8(madctl);
 }
@@ -178,6 +208,7 @@ void LCD_Init(void)
 {
     lcd_width  = ST7789V_WIDTH;
     lcd_height = ST7789V_HEIGHT;
+    LCD_ClipResetInternal();
 
     HAL_Delay(10);
     LCD_RST_H();
@@ -212,8 +243,51 @@ void LCD_Clear(uint16_t color)
 void LCD_DrawPixel(uint16_t x, uint16_t y, uint16_t color)
 {
     if (x >= lcd_width || y >= lcd_height) return;
+    if ((int32_t)x < clip_x1 || (int32_t)x > clip_x2 ||
+        (int32_t)y < clip_y1 || (int32_t)y > clip_y2) return;
     LCD_SetAddrWindow(x, y, x, y);
     LCD_WriteData16(color);
+}
+
+/**
+ * @brief 设置全局矩形裁剪窗 (坐标含端点, 自动钳制到屏幕范围)
+ * @note  主要给页面切换扫描动画使用; 设置后所有填充/线段/字符都会与该区域求交。
+ */
+void LCD_SetClipRect(uint16_t x, uint16_t y, uint16_t w, uint16_t h)
+{
+    int32_t x2;
+    int32_t y2;
+
+    if (w == 0U || h == 0U)
+    {
+        clip_x1 = 1;
+        clip_x2 = 0;   /* 空区间: clip_x1 > clip_x2, 所有绘制被裁掉 */
+        clip_y1 = 1;
+        clip_y2 = 0;
+        return;
+    }
+
+    x2 = (int32_t)x + (int32_t)w - 1;
+    y2 = (int32_t)y + (int32_t)h - 1;
+
+    clip_x1 = (x > lcd_width) ? (int16_t)lcd_width : (int16_t)x;
+    clip_y1 = (y > lcd_height) ? (int16_t)lcd_height : (int16_t)y;
+    clip_x2 = (x2 >= (int32_t)lcd_width) ? (int16_t)(lcd_width - 1U) : (int16_t)x2;
+    clip_y2 = (y2 >= (int32_t)lcd_height) ? (int16_t)(lcd_height - 1U) : (int16_t)y2;
+
+    if (clip_x1 > clip_x2 || clip_y1 > clip_y2)
+    {
+        clip_x1 = 1;
+        clip_x2 = 0;
+        clip_y1 = 1;
+        clip_y2 = 0;
+    }
+}
+
+/** @brief 清除全局裁剪, 恢复整屏绘制 */
+void LCD_ResetClip(void)
+{
+    LCD_ClipResetInternal();
 }
 
 /** @brief 画实心矩形 (自动裁剪到屏幕范围内) */
@@ -299,6 +373,12 @@ void LCD_WriteCharClip(int16_t ch_x, int16_t ch_y, char ch, uint16_t fg, uint16_
     if (eff_y1 < 0)              eff_y1 = 0;
     if (eff_x2 > (int16_t)lcd_width)  eff_x2 = (int16_t)lcd_width;
     if (eff_y2 > (int16_t)lcd_height) eff_y2 = (int16_t)lcd_height;
+
+    /* 再与全局扫描裁剪窗求交 */
+    if (eff_x1 < clip_x1) eff_x1 = clip_x1;
+    if (eff_y1 < clip_y1) eff_y1 = clip_y1;
+    if (eff_x2 > (int16_t)(clip_x2 + 1)) eff_x2 = (int16_t)(clip_x2 + 1);
+    if (eff_y2 > (int16_t)(clip_y2 + 1)) eff_y2 = (int16_t)(clip_y2 + 1);
 
     if (eff_x2 <= eff_x1 || eff_y2 <= eff_y1) return;   /* 无交集, 不画 */
 

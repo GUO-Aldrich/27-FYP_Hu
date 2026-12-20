@@ -3,7 +3,6 @@
  * @brief   仪表盘数据管理与刷新调度实现
  *
  * 刷新节奏 (全部非阻塞, 由 HAL_GetTick 分频):
- *   - 时钟  : 500ms 检测一次, 串内容不变不刷屏;
  *   - 环境  : 2s 采一次 (AHT20 阻塞约 80ms, FIFO 32 深度可容忍), 顺带采 NTC 体温与电量;
  *   - 波形  : 200ms 刷一次 (5fps), 既跟得上 50Hz 采样, 又把 SPI 占用控制在 ~10ms/帧;
  *   - 体温记录: 10s 记一条, 保留最近 4 分钟, 变化时才重绘趋势.
@@ -11,16 +10,14 @@
 #include "dash_manager.h"
 #include "dashboard.h"
 #include "st7789v.h"
-#include "rtc_bare.h"
 #include "aht20.h"
 #include "alarm.h"
 #include "esp8266.h"
 #include <string.h>
 
-#define DASH_CLOCK_PERIOD_MS   500U     /* 时钟检查周期 */
 #define DASH_ENV_PERIOD_MS     2000U    /* 环境温湿度 / 体温 / 电量采样周期 */
 #define DASH_WAVE_PERIOD_MS    200U     /* 波形刷新周期 */
-#define DASH_REC_PERIOD_MS     10000U   /* 体温记录周期 */
+#define DASH_ALARM_PERIOD_MS   500U     /* 报警状态轮询周期 (足够跟上按键/命令触发) */
 
 static Dash_SensorData_t data;                            /* 界面数据 */
 static Dash_SensorData_t shown;                           /* 上一帧已绘制的数据, 用于变化检测 */
@@ -42,10 +39,7 @@ static bool     wave_dc_inited;
 #define WAVE_FS_MAX      8000    /* 量程上限, 防止异常值把波形压成一条线 */
 #define WAVE_FS_DEFAULT  1500    /* 首次扫描的默认半量程 */
 
-static float   rec_hist[DASH_REC_POINTS];                 /* 体温记录 (旧 -> 新) */
-static uint8_t rec_cnt;
-
-static uint32_t t_clock, t_env, t_wave, t_rec;            /* 各任务上次执行时刻 */
+static uint32_t t_env, t_wave, t_alarm;                   /* 各任务上次执行时刻 */
 
 /* ---- 体温显示门槛: 必须"手指接触 + 温度已稳定" 才显示, 且最迟 5s 内必须出来 ---- */
 #define BODY_SETTLE_MS        1500U   /* 接触后最短等待时间 (NTC 回温起步) */
@@ -122,22 +116,16 @@ static void dash_sample_env(void)
     dash_update_battery_status();
 }
 
-/** 记录一条体温到趋势缓冲, 满 24 条后整体左移 (只剩 96 字节, 开销可忽略) */
-static void dash_push_temp_record(void)
+/**
+ * @brief 读取 LED / 蜂鸣器 GPIO 实际电平, 推送状态到右下报警卡
+ * @note  极性: LED 低电平亮 (硬件共阳), BEEP 高电平响
+ */
+static void dash_read_alarm_outputs(void)
 {
-    if (!data.body_valid) return;
-
-    if (rec_cnt < DASH_REC_POINTS)
-    {
-        rec_hist[rec_cnt++] = data.body_temp;
-    }
-    else
-    {
-        memmove(rec_hist, rec_hist + 1, (DASH_REC_POINTS - 1U) * sizeof(float));
-        rec_hist[DASH_REC_POINTS - 1U] = data.body_temp;
-    }
-
-    Dashboard_DrawTempTrend(rec_hist, rec_cnt);
+    bool red_on    = (HAL_GPIO_ReadPin(LED_RED_GPIO_Port,    LED_RED_Pin)    == GPIO_PIN_RESET);
+    bool yellow_on = (HAL_GPIO_ReadPin(LED_YELLOW_GPIO_Port, LED_YELLOW_Pin) == GPIO_PIN_RESET);
+    bool beep_on   = (HAL_GPIO_ReadPin(BEEP_GPIO_Port,       BEEP_Pin)       == GPIO_PIN_SET);
+    Dashboard_DrawAlarmStatus(red_on, yellow_on, beep_on);
 }
 
 /* ------------------------------------------------------------------ */
@@ -153,31 +141,28 @@ void DashMgr_Init(void)
     wave_restart = false;
     wave_fs      = WAVE_FS_DEFAULT;
     wave_peak    = 0;
-    rec_cnt      = 0;
 
     dash_sample_env();         /* 首帧先拿到真实温湿度 / 体温 / 电量 */
     data.wifi_state = ESP_GetWifiState();
-    DashMgr_Redraw();          /* 清屏 + 静态框架 + 首帧数值 */
+    /* 不主动画屏: 首屏由 UiMgr_Init 统一控制, 切到 HEALTH 页时 DashMgr_Redraw() 会被调用 */
 
     uint32_t now = HAL_GetTick();
-    t_clock = t_env = t_wave = t_rec = now;
+    t_env = t_wave = t_alarm = now;
 }
 
-void DashMgr_Redraw(void)
+void DashMgr_PrepareRedraw(void)
 {
     /* 时钟页运行期间本模块的电量数据不会周期更新; 切回仪表盘时立即补采一次,
        保证电池百分比 / 充电闪电 / WiFi 状态都是当前状态, 而不是离开仪表盘前的旧值 */
     ADC_Scan();
     dash_update_battery_status();
     data.wifi_state = ESP_GetWifiState();
+}
 
-    Dashboard_Init();          /* 清屏 + 静态框架 */
+void DashMgr_Render(void)
+{
+    Dashboard_Init();          /* 清屏 + 静态框架 (受 LCD 全局裁剪窗约束) */
 
-    uint8_t y, mo, d, w, hh, mm, ss;
-    rtc_get_datetime_bare(&y, &mo, &d, &w, &hh, &mm, &ss);
-
-    Dashboard_DrawTime(hh, mm, ss);
-    Dashboard_DrawDate(y, mo, d);
     Dashboard_DrawVitals(data.bpm, data.spo2, data.sensor_valid);
     Dashboard_DrawBodyTemp(data.body_temp, data.body_valid);
     Dashboard_DrawEnv(data.env_temp, data.humidity);
@@ -186,7 +171,8 @@ void DashMgr_Redraw(void)
     Dashboard_DrawWifi(data.wifi_state);
     Dashboard_DrawBattery(data.battery_pct, data.charging);
 
-    if (rec_cnt > 0U) Dashboard_DrawTempTrend(rec_hist, rec_cnt);
+    /* 报警输出状态 (GPIO 实时电平) */
+    dash_read_alarm_outputs();
 
     /* 恢复波形: 接触中就把本次扫描已画的部分重画出来, 否则画平直基线 */
     if (body_contact)
@@ -204,6 +190,12 @@ void DashMgr_Redraw(void)
     wave_dirty   = false;
 
     shown = data;              /* 已按最新数据重绘, 避免 Task 再重复刷新一遍数值卡 */
+}
+
+void DashMgr_Redraw(void)
+{
+    DashMgr_PrepareRedraw();
+    DashMgr_Render();
 }
 
 void DashMgr_FeedPpg(uint32_t ir)
@@ -300,17 +292,6 @@ void DashMgr_Task(void)
 {
     uint32_t now = HAL_GetTick();
 
-    /* ---- 时钟 ---- */
-    if ((now - t_clock) >= DASH_CLOCK_PERIOD_MS)
-    {
-        t_clock = now;
-
-        uint8_t y, mo, d, w, hh, mm, ss;
-        rtc_get_datetime_bare(&y, &mo, &d, &w, &hh, &mm, &ss);
-        Dashboard_DrawTime(hh, mm, ss);
-        Dashboard_DrawDate(y, mo, d);
-    }
-
     /* ---- 环境 / 体温 / 电量: 采样周期到才采, AHT20 读取是阻塞的 ---- */
     if ((now - t_env) >= DASH_ENV_PERIOD_MS)
     {
@@ -339,11 +320,11 @@ void DashMgr_Task(void)
         Dashboard_DrawBattery(data.battery_pct, data.charging);
     }
 
-    /* ---- 体温记录 ---- */
-    if ((now - t_rec) >= DASH_REC_PERIOD_MS)
+    /* ---- 报警输出状态: 500ms 轮询一次 (足够覆盖按键/命令触发) ---- */
+    if ((now - t_alarm) >= DASH_ALARM_PERIOD_MS)
     {
-        t_rec = now;
-        dash_push_temp_record();
+        t_alarm = now;
+        dash_read_alarm_outputs();
     }
 
     /* ---- 波形: 仅在仪表盘页由本任务绘制; 增量补点, 平时不清屏避免闪烁 ---- */

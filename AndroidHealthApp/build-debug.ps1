@@ -1,7 +1,7 @@
 ﻿param(
-    [int]$VersionCode = 3,
-    [string]$VersionName = "1.2",
-    [string]$ReleaseNotes = "恢复原生健康数据界面，新增独立网络调试页。",
+    [int]$VersionCode = 7,
+    [string]$VersionName = "1.5",
+    [string]$ReleaseNotes = "新增首次联网北京时间自动校时，连接页支持北京、纽约、伦敦等时区手动同步。",
     [string]$ToolRoot = "C:\Users\Liyh1\.local\share\android-build"
 )
 

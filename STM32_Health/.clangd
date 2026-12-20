@@ -1,0 +1,11 @@
+CompileFlags:
+  Add:
+    - -isystemE:\ARM_GCC\arm-none-eabi\include\c++\14.3.1
+    - -isystemE:\ARM_GCC\arm-none-eabi\include\c++\14.3.1\arm-none-eabi\thumb\v7-m\nofp
+    - -isystemE:\ARM_GCC\arm-none-eabi\include\c++\14.3.1\backward
+    - -isystemE:\ARM_GCC\lib\gcc\arm-none-eabi\14.3.1\include
+    - -isystemE:\ARM_GCC\lib\gcc\arm-none-eabi\14.3.1\include-fixed
+    - -isystemE:\ARM_GCC\arm-none-eabi\include
+  Remove: []
+  CompilationDatabase: ./build/Debug
+  Compiler: E:\ARM_GCC\bin\arm-none-eabi-gcc.exe

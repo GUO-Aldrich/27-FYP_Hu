@@ -16,7 +16,8 @@
 #include <math.h>
 
 #define MAX30102_I2C_TIMEOUT   100U   /* I2C 单次事务超时 (ms) */
-#define ALGO_MAX_LEN           320U   /* 算法单次处理的最大样本数 (缓冲上限, 建议采集 300 点 = 3s) */
+#define ALGO_MAX_LEN           200U   /* 与应用层 HR_BUF_LEN 一致: 50Hz 下 4s */
+#define ALGO_MAX_PEAKS          24U   /* 200 点、最小峰间距 15 样本时最多约 14 峰, 留余量 */
 
 /* 最近一次 Compute 的诊断量 (供 MAX30102_LastStats 读取, 便于排查无数据原因) */
 static uint16_t s_dbg_peaks = 0U;
@@ -516,9 +517,11 @@ HAL_StatusTypeDef MAX30102_Compute(uint32_t *ir_buf, uint32_t *red_buf,
        实测该阈值下心率读数正确 (70~90); 曾尝试改用 min/中线起算, 反而因残余偏置把阈值压低,
        导致重搏波被误判为主峰、BPM 虚高, 故保持此经验值. */
     float thr = 0.3f * amp_ir;
-    static uint16_t peaks[ALGO_MAX_LEN];
+    static uint16_t peaks[ALGO_MAX_PEAKS];
     uint16_t np = 0U;
-    for (uint16_t i = ALGO_PEAK_HALF; i + ALGO_PEAK_HALF < n && np < ALGO_MAX_LEN; i++)
+    for (uint16_t i = ALGO_PEAK_HALF;
+         (uint16_t)(i + ALGO_PEAK_HALF) < n && np < ALGO_MAX_PEAKS;
+         i++)
     {
         if (s_ac_ir[i] <= thr) continue;
         /* 是否为 [i-HALF, i+HALF] 窗口内最大值 (容忍平滑后的平顶) */
@@ -542,12 +545,16 @@ HAL_StatusTypeDef MAX30102_Compute(uint32_t *ir_buf, uint32_t *red_buf,
     float bpm_raw = 0.0f;
     if (np >= 2U)   /* 至少 2 个峰 (1 个间距) 即可估算心率 */
     {
-        static uint16_t gaps[ALGO_MAX_LEN];
+        static uint16_t gaps[ALGO_MAX_PEAKS - 1U];
         uint16_t ng = 0U;
         for (uint16_t i = 1U; i < np; i++)
         {
             uint16_t g = peaks[i] - peaks[i - 1U];
-            if (g >= ALGO_MIN_PEAK_GAP && g <= ALGO_MAX_PEAK_GAP) gaps[ng++] = g;
+            if (ng < (ALGO_MAX_PEAKS - 1U) &&
+                g >= ALGO_MIN_PEAK_GAP && g <= ALGO_MAX_PEAK_GAP)
+            {
+                gaps[ng++] = g;
+            }
         }
         if (ng >= 1U)
         {

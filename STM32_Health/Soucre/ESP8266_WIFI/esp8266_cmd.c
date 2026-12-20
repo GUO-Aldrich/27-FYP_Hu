@@ -28,6 +28,7 @@ static void print_esp8266_help(void)
     printf("  --- basic ---\r\n");
     printf("  test                 - Send 'AT' to check ESP alive\r\n");
     printf("  send <cmd>           - Send raw AT command, print response\r\n");
+    printf("  cmd <AT+...>         - Build & send AT cmd from all remaining args\r\n");
     printf("  echo on|off          - Enable/disable AT echo (ATE1/ATE0)\r\n");
     printf("  info                 - Firmware version (AT+GMR)\r\n");
     printf("  --- query ---\r\n");
@@ -36,9 +37,12 @@ static void print_esp8266_help(void)
     printf("  getip                - Station IP/gateway/mask (AT+CIPSTA?)\r\n");
     printf("  ap                   - All interface IPs (AT+CIFSR)\r\n");
     printf("  rssi                 - WiFi signal strength of current AP (AT+CWJAP?)\r\n");
+    printf("  weather [update|locate|loc|auto] - Weather cache, IP locate, coords, auto mode\r\n");
     printf("  --- network ---\r\n");
     printf("  mode 1|2|3           - STA / AP / STA+AP (AT+CWMODE)\r\n");
     printf("  connect <ssid> <pwd> - Connect to WiFi as STA (AT+CWJAP)\r\n");
+    printf("  provision            - Start SoftAP %s/%s for App provisioning\r\n",
+           ESP_PROV_AP_SSID, ESP_PROV_AP_PASSWORD);
     printf("  disconnect           - Disconnect from AP (AT+CWQAP)\r\n");
     printf("  --- misc ---\r\n");
     printf("  scan                 - Scan nearby APs (AT+CWLAP)\r\n");
@@ -169,6 +173,46 @@ static int esp_do_send(int argc, char *argv[])
     return 0;
 }
 
+/**
+ * @brief  拼接所有剩余参数为一条完整 AT 命令, 发送并打印响应
+ * @note   与 send 的区别: cmd 把 argv[2]..argv[argc-1] 全部用空格拼起来,
+ *         适合 shell 因空格把一条 AT 指令拆成多个参数的场景, 例如:
+ *           esp8266 cmd AT+CIPSEND=0 12
+ *         会拼成 "AT+CIPSEND=0 12" 后再发送
+ */
+static int esp_do_cmd(int argc, char *argv[])
+{
+    if (argc < 3)
+    {
+        printf("usage: esp8266 cmd <AT+...>   (all args joined with spaces)\r\n");
+        return -1;
+    }
+
+    char cmd_buf[256];
+    size_t pos = 0;
+
+    for (int i = 2; i < argc && pos < sizeof(cmd_buf) - 1; i++)
+    {
+        if (i > 2)
+        {
+            if (pos < sizeof(cmd_buf) - 1) cmd_buf[pos++] = ' ';
+        }
+        size_t len = strlen(argv[i]);
+        if (pos + len >= sizeof(cmd_buf) - 1)
+        {
+            len = sizeof(cmd_buf) - 1 - pos;
+        }
+        memcpy(cmd_buf + pos, argv[i], len);
+        pos += len;
+    }
+    cmd_buf[pos] = '\0';
+
+    printf("[ESP] TX: %s\r\n", cmd_buf);
+    HAL_StatusTypeDef r = ESP_ExecAndPrint(cmd_buf, 5000);
+    printf("\r\n[ESP] %s\r\n", esp_status_str(r));
+    return (r == HAL_OK) ? 0 : -1;
+}
+
 /** @brief 开/关 AT 回显 (ATE1 / ATE0) */
 static int esp_do_echo(int argc, char *argv[])
 {
@@ -250,6 +294,10 @@ static int esp_do_status(void)
     {
         printf("[ESP] TCP server not started yet (auto task retries)\r\n");
     }
+
+    printf("[ESP] RX drop=%lu, UART errors=%lu\r\n",
+           (unsigned long)ESP_GetRxDropCount(),
+           (unsigned long)ESP_GetUartErrorCount());
 
     return (r == HAL_OK) ? 0 : -1;
 }
@@ -360,6 +408,152 @@ static int esp_do_ap(void)
     return (r == HAL_OK) ? 0 : -1;
 }
 
+/* ========================== 子命令: 天气 ========================== */
+
+static const char *esp_weather_source_name(uint8_t source)
+{
+    if (source == ESP_WX_LOC_SRC_IP)
+    {
+        return "ip";
+    }
+    if (source == ESP_WX_LOC_SRC_MANUAL)
+    {
+        return "manual";
+    }
+    return "default";
+}
+
+static void esp_print_weather(void)
+{
+    ESP_Weather_t wx;
+    char lat[16];
+    char lon[16];
+    int temp_abs;
+
+    ESP_WeatherGetLocation(lat, sizeof(lat), lon, sizeof(lon));
+    ESP_GetWeather(&wx);
+
+    printf("[WX] location=%s,%s source=%s auto=%s updated=%s\r\n",
+           lat, lon,
+           esp_weather_source_name(ESP_WeatherLocationSource()),
+           ESP_WeatherAutoLocateEnabled() ? "on" : "off",
+           wx.obs_time);
+
+    if (wx.version == 0U)
+    {
+        printf("[WX] no weather data yet; run: esp8266 weather update\r\n");
+        return;
+    }
+
+    temp_abs = (wx.temp_x10 < 0) ? -wx.temp_x10 : wx.temp_x10;
+    printf("[WX] temp=%s%d.%dC humidity=%u%% code=%u",
+           (wx.temp_x10 < 0) ? "-" : "",
+           temp_abs / 10, temp_abs % 10,
+           (unsigned)wx.humidity, (unsigned)wx.code);
+
+    if (wx.wind_x10 != ESP_WX_WIND_INVALID_X10)
+    {
+        printf(" wind=%u.%01um/s",
+               (unsigned)(wx.wind_x10 / 10U),
+               (unsigned)(wx.wind_x10 % 10U));
+    }
+    printf("\r\n");
+}
+
+/** @brief 查询缓存、立即更新或设置经纬度 */
+static int esp_do_weather(int argc, char *argv[])
+{
+    if (argc >= 3 && strcmp(argv[2], "update") == 0)
+    {
+        HAL_StatusTypeDef r;
+
+        printf("[WX] updating from Open-Meteo over HTTP...\r\n");
+        r = ESP_WeatherUpdate();
+        esp_print_weather();
+        return (r == HAL_OK) ? 0 : -1;
+    }
+
+    if (argc >= 3 && strcmp(argv[2], "locate") == 0)
+    {
+        HAL_StatusTypeDef r;
+
+        printf("[LOC] requesting city-level location from IP...\r\n");
+        r = ESP_WeatherLocate();
+        esp_print_weather();
+        return (r == HAL_OK) ? 0 : -1;
+    }
+
+    if (argc >= 3 && strcmp(argv[2], "auto") == 0)
+    {
+        uint8_t enable = 1U;
+
+        if (argc >= 4)
+        {
+            if (strcmp(argv[3], "on") == 0 || strcmp(argv[3], "1") == 0)
+            {
+                enable = 1U;
+            }
+            else if (strcmp(argv[3], "off") == 0 ||
+                     strcmp(argv[3], "0") == 0)
+            {
+                enable = 0U;
+            }
+            else
+            {
+                printf("usage: esp8266 weather auto [on|off]\r\n");
+                return -1;
+            }
+        }
+        else
+        {
+            printf("[LOC] auto locate currently %s\r\n",
+                   ESP_WeatherAutoLocateEnabled() ? "on" : "off");
+            printf("usage: esp8266 weather auto on|off\r\n");
+            return 0;
+        }
+
+        ESP_WeatherSetAutoLocate(enable);
+        printf("[LOC] auto locate %s\r\n", enable ? "enabled" : "disabled");
+        if (enable != 0U)
+        {
+            printf("[LOC] next 'weather update' or periodic cycle will locate\r\n");
+        }
+        esp_print_weather();
+        return 0;
+    }
+
+    if (argc >= 3 && strcmp(argv[2], "loc") == 0)
+    {
+        HAL_StatusTypeDef r;
+
+        if (argc < 5)
+        {
+            char lat[16];
+            char lon[16];
+
+            ESP_WeatherGetLocation(lat, sizeof(lat), lon, sizeof(lon));
+            printf("usage: esp8266 weather loc <latitude> <longitude>\r\n");
+            printf("current: %s,%s source=%s\r\n", lat, lon,
+                   esp_weather_source_name(ESP_WeatherLocationSource()));
+            return -1;
+        }
+
+        r = ESP_WeatherSetLocation(argv[3], argv[4]);
+        if (r != HAL_OK)
+        {
+            printf("invalid coordinates: %s,%s\r\n", argv[3], argv[4]);
+            return -1;
+        }
+
+        printf("[WX] manual location set; auto IP locate disabled this boot\r\n");
+        esp_print_weather();
+        return 0;
+    }
+
+    esp_print_weather();
+    return 0;
+}
+
 /* ========================== 子命令: 联网 ========================== */
 
 /** @brief 设置 WiFi 模式: 1=STA, 2=AP, 3=STA+AP */
@@ -389,6 +583,8 @@ static int esp_do_connect(int argc, char *argv[])
     }
 
     ESP_SetWifiState(ESP_WIFI_CONNECTING);
+    ESP_SetSsid(argv[2]);   /* 连接期间先在信息页显示目标 SSID */
+    ESP_SaveWifiCredential(argv[2], argv[3]); /* 供状态机后续断线重连 */
     printf("[ESP] Setting STA mode...\r\n");
     HAL_StatusTypeDef r = ESP_ExecAndPrint("AT+CWMODE=1", 2000);
     if (r != HAL_OK)
@@ -408,6 +604,13 @@ static int esp_do_connect(int argc, char *argv[])
     if (r == HAL_OK)
     {
         ESP_SetWifiState(ESP_WIFI_CONNECTED);
+
+        /* CWJAP 返回 OK 后立即取一次 CIPSTA/CWJAP, 避免 UI 继续显示 0.0.0.0;
+           若个别固件 DHCP 稍慢导致本次无 IP, ESP_NetTask 仍会继续重试。 */
+        if (ESP_RefreshNetworkInfo() != 0)
+        {
+            printf("[ESP] associated, IP not ready yet; background task will retry\r\n");
+        }
     }
     else if (r == HAL_ERROR)
     {
@@ -416,6 +619,17 @@ static int esp_do_connect(int argc, char *argv[])
     /* 超时时保留 CONNECTING: 模块可能稍后连上, 由 WIFI GOT IP 异步 URC 更新 */
 
     return (r == HAL_OK) ? 0 : -1;
+}
+
+/** @brief 启动 SoftAP 配网模式; 实际 CWMODE/CWSAP/Server 由后台状态机完成 */
+static int esp_do_provision(void)
+{
+    ESP_EnterProvisioning();
+    printf("[ESP] Provisioning requested. AP SSID=%s password=%s\r\n",
+           ESP_PROV_AP_SSID, ESP_PROV_AP_PASSWORD);
+    printf("[ESP] Connect phone to AP, then use App at %s:%u\r\n",
+           ESP_PROV_AP_IPV4, (unsigned)ESP_PROV_TCP_PORT);
+    return 0;
 }
 
 /** @brief 断开当前 AP 连接 (AT+CWQAP) */
@@ -465,6 +679,7 @@ static int cmd_esp8266(int argc, char *argv[])
     /* basic */
     if (strcmp(argv[1], "test") == 0)  return esp_do_test();
     if (strcmp(argv[1], "send") == 0)  return esp_do_send(argc, argv);
+    if (strcmp(argv[1], "cmd") == 0)   return esp_do_cmd(argc, argv);
     if (strcmp(argv[1], "echo") == 0)  return esp_do_echo(argc, argv);
     if (strcmp(argv[1], "info") == 0)  return esp_do_info();
 
@@ -474,10 +689,12 @@ static int cmd_esp8266(int argc, char *argv[])
     if (strcmp(argv[1], "getip") == 0)  return esp_do_getip();
     if (strcmp(argv[1], "ap") == 0)     return esp_do_ap();
     if (strcmp(argv[1], "rssi") == 0)   return esp_do_rssi();
+    if (strcmp(argv[1], "weather") == 0) return esp_do_weather(argc, argv);
 
     /* network */
     if (strcmp(argv[1], "mode") == 0)       return esp_do_mode(argc, argv);
     if (strcmp(argv[1], "connect") == 0)    return esp_do_connect(argc, argv);
+    if (strcmp(argv[1], "provision") == 0) return esp_do_provision();
     if (strcmp(argv[1], "disconnect") == 0) return esp_do_disconnect();
 
     /* misc */

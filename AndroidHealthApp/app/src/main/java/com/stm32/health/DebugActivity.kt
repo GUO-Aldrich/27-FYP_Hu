@@ -61,10 +61,7 @@ class DebugActivity : Activity(), ConnectionCenter.Observer {
 
         sendButton.setOnClickListener { sendInputText() }
         pingButton.setOnClickListener {
-            val sent = ConnectionCenter.sendText(
-                "ping",
-                appendNewlineCheck.isChecked
-            )
+            val sent = ConnectionCenter.sendPing()
             if (!sent) {
                 Toast.makeText(this, R.string.debug_send_failed, Toast.LENGTH_SHORT).show()
             }
